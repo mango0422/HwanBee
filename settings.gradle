@@ -1,0 +1,8 @@
+rootProject.name = 'hwanbee'
+
+include 'channel'
+include 'common'
+include 'core-bank'
+include 'customer'
+include 'exchange'
+include 'infra'
