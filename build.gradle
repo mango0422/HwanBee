@@ -24,4 +24,8 @@ subprojects {
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
     }
+    dependencies {
+        implementation 'org.springframework.boot:spring-boot-starter-web'
+    }
 }
+
