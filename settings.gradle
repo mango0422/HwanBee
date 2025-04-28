@@ -1,4 +1,4 @@
-rootProject.name = 'hwanbee'
+rootProject.name = 'HwanBee'
 
 include 'channel'
 include 'common'
