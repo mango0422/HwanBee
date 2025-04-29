@@ -4,7 +4,7 @@ import baas.common.ErrorReason;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-import static baas.common.common.HwanBeeConsts.*;
+import static baas.common.consts.HwanBeeConsts.*;
 @Getter
 @AllArgsConstructor
 public enum GlobalErrorCode implements BaseErrorCode {
