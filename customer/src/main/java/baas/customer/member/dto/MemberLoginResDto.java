@@ -5,7 +5,7 @@ import lombok.Getter;
 
 @Getter
 @Builder
-public class MemberLoginRes {
+public class MemberLoginResDto {
     private boolean success;
     private String message;
     private String accessToken;

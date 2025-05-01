@@ -1,14 +1,14 @@
 package baas.customer.member.service;
 
-import baas.customer.member.dto.MemberAuthRes;
-import baas.customer.member.dto.MemberInfoRes;
-import baas.customer.member.dto.MemberJoinRes;
+import baas.customer.member.dto.MemberAuthResDto;
+import baas.customer.member.dto.MemberInfoResDto;
+import baas.customer.member.dto.MemberJoinResDto;
 import baas.customer.security.jwt.dto.CustomUserDetails;
 
 public interface MemberService {
 
-    MemberAuthRes getMemberAuthByCustomUserDetails(CustomUserDetails userDetails);
-    MemberJoinRes join(MemberJoinReq ceoJoinReq);
-    MemberInfoRes getMemberInfoById(Long id);
+    MemberAuthResDto getMemberAuthByCustomUserDetails(CustomUserDetails userDetails);
+    MemberJoinResDto join(MemberJoinReq ceoJoinReq);
+    MemberInfoResDto getMemberInfoById(Long id);
 
 }
