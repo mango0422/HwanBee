@@ -11,17 +11,18 @@ import java.time.format.DateTimeFormatter;
 public class ErrorResponse {
     private final String timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME);
     private final boolean success = false;
-    private int status;
+    private String code;
     private String reason;
 
     @Builder
-    private ErrorResponse( int status, String reason) {
-        this.status = status;
+    private ErrorResponse(String code, String reason) {
+        this.code = code;
         this.reason = reason;
     }
 
     public static ErrorResponse from(ErrorReason errorReason) {
         return ErrorResponse.builder()
+                .code(errorReason.getCode())
                 .reason(errorReason.getReason())
                 .build();
     }
