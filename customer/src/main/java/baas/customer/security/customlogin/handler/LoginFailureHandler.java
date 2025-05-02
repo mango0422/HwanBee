@@ -1,5 +1,6 @@
 package baas.customer.security.customlogin.handler;
 
+import baas.customer.member.dto.MemberLoginResDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,6 +26,7 @@ public class LoginFailureHandler extends SimpleUrlAuthenticationFailureHandler {
         // 여기에 실패 처리 로직을 구현합니다.
         response.setContentType("application/json;charset=UTF-8");
         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        MemberLoginResDto memberLoginRes = MemberLoginResDto.builder()
                 .success(false)
                 .message("로그인 실패")
                 .accessToken("")

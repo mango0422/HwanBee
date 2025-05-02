@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: customer
+  datasource:
+    url: jdbc:mysql://34.31.41.231:3306/memberdb?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+    username: member
+    password: member
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+jwt:
+  secretKey: ${JWT_SECRET_KEY}
+  redirect-uri: http://localhost:3000
+
+  access:
+    expiration: 86400
+    cookie: accessToken
+    "cookie.domain": localhost
+
+  refresh:
+    expiration: 604800
+    cookie: refreshToken
+    "cookie.domain": localhost

@@ -1,4 +1,4 @@
-package baas.customer.member.dto;
+package baas.customer.member.dto.response;
 
 import lombok.Builder;
 import lombok.Getter;
