@@ -1,0 +1,231 @@
+C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\core\CacheManagerAdapter.java
+package baas.infra.core;
+
+public interface CacheManagerAdapter {
+    <T> void put(String key, T value, long timeoutSeconds);
+
+    <T> T get(String key, Class<T> clazz);
+
+    void delete(String key);
+}
+
+C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\core\CompensatableEventPublisher.java
+package baas.infra.core;
+
+public interface CompensatableEventPublisher<T> {
+    void publish(String topic, String sagaId, String stepName, T payload);
+}
+
+
+C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\core\EventPublisher.java
+package baas.infra.core;
+
+public interface EventPublisher<T> {
+    void publish(String topic, T message);
+}
+
+C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\kafka\KafkaCompensatableEventPublisher.java
+package baas.infra.kafka;
+
+import baas.infra.core.CompensatableEventPublisher;
+import baas.infra.kafka.model.CompensatableEvent;
+import org.springframework.kafka.core.KafkaTemplate;
+
+import java.time.LocalDateTime;
+
+public class KafkaCompensatableEventPublisher<T> implements CompensatableEventPublisher<T> {
+
+    private final KafkaTemplate<String, CompensatableEvent<T>> kafkaTemplate;
+
+    public KafkaCompensatableEventPublisher(KafkaTemplate<String, CompensatableEvent<T>> kafkaTemplate) {
+        this.kafkaTemplate = kafkaTemplate;
+    }
+
+    @Override
+    public void publish(String topic, String sagaId, String stepName, T payload) {
+        CompensatableEvent<T> event = new CompensatableEvent<>(sagaId, stepName, payload, LocalDateTime.now());
+        kafkaTemplate.send(topic, event);
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\kafka\KafkaConfig.java
+package baas.infra.kafka;
+
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.support.serializer.JsonSerializer;
+
+import baas.infra.kafka.model.CompensatableEvent;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Configuration
+public class KafkaConfig {
+
+    private final KafkaProperties kafkaProperties;
+
+    public KafkaConfig(KafkaProperties kafkaProperties) {
+        this.kafkaProperties = kafkaProperties;
+    }
+
+    @Bean
+    public ProducerFactory<String, Object> producerFactory() {
+        Map<String, Object> configProps = new HashMap<>();
+        configProps.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getBootstrapServers()); // 💥 여기!
+        configProps.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+        configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
+        return new DefaultKafkaProducerFactory<>(configProps);
+    }
+
+    @Bean
+    public KafkaTemplate<String, Object> kafkaTemplate() {
+        return new KafkaTemplate<>(producerFactory());
+    }
+
+    @Bean
+    public <T> KafkaEventPublisher<T> kafkaEventPublisher(KafkaTemplate<String, T> kafkaTemplate) {
+        return new KafkaEventPublisher<>(kafkaTemplate);
+    }
+
+    @Bean
+    public <T> KafkaCompensatableEventPublisher<T> kafkaCompensatableEventPublisher(
+            KafkaTemplate<String, CompensatableEvent<T>> kafkaTemplate) {
+        return new KafkaCompensatableEventPublisher<>(kafkaTemplate);
+    }
+
+}
+
+
+C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\kafka\KafkaEventPublisher.java
+package baas.infra.kafka;
+
+import baas.infra.core.EventPublisher;
+import org.springframework.kafka.core.KafkaTemplate;
+
+public class KafkaEventPublisher<T> implements EventPublisher<T> {
+
+    private final KafkaTemplate<String, T> kafkaTemplate;
+
+    public KafkaEventPublisher(KafkaTemplate<String, T> kafkaTemplate) {
+        this.kafkaTemplate = kafkaTemplate;
+    }
+
+    @Override
+    public void publish(String topic, T message) {
+        kafkaTemplate.send(topic, message);
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\kafka\model\CompensatableEvent.java
+package baas.infra.kafka.model;
+
+import java.time.LocalDateTime;
+
+public record CompensatableEvent<T>(
+        String sagaId,
+        String stepName,
+        T payload,
+        LocalDateTime timestamp) {
+}
+
+
+C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\redis\RedisCacheManager.java
+package baas.infra.redis;
+
+import baas.infra.core.CacheManagerAdapter;
+import org.springframework.data.redis.core.RedisTemplate;
+import java.util.concurrent.TimeUnit;
+
+public class RedisCacheManager implements CacheManagerAdapter {
+
+    private final RedisTemplate<String, Object> redisTemplate;
+
+    public RedisCacheManager(RedisTemplate<String, Object> redisTemplate) {
+        this.redisTemplate = redisTemplate;
+    }
+
+    private final long defaultTimeoutSeconds = 300;
+
+    @Override
+    public <T> void put(String key, T value, long timeoutSeconds) {
+        if (timeoutSeconds <= 0) {
+            timeoutSeconds = defaultTimeoutSeconds;
+        }
+        redisTemplate.opsForValue().set(key, value, timeoutSeconds, TimeUnit.SECONDS);
+    }
+
+    // (추가) 단위 붙은 문자열 파싱 버전
+    public <T> void put(String key, T value, String timeoutWithUnit) {
+        long timeoutSeconds = parseDuration(timeoutWithUnit);
+        put(key, value, timeoutSeconds);
+    }
+
+    private long parseDuration(String timeoutWithUnit) {
+        if (timeoutWithUnit == null || timeoutWithUnit.isBlank()) {
+            return defaultTimeoutSeconds;
+        }
+        timeoutWithUnit = timeoutWithUnit.trim().toLowerCase();
+        try {
+            if (timeoutWithUnit.endsWith("s")) {
+                return Long.parseLong(timeoutWithUnit.replace("s", ""));
+            } else if (timeoutWithUnit.endsWith("m")) {
+                return Long.parseLong(timeoutWithUnit.replace("m", "")) * 60;
+            } else if (timeoutWithUnit.endsWith("h")) {
+                return Long.parseLong(timeoutWithUnit.replace("h", "")) * 3600;
+            } else {
+                // 아무 단위도 없으면 초로 처리
+                return Long.parseLong(timeoutWithUnit);
+            }
+        } catch (NumberFormatException e) {
+            return defaultTimeoutSeconds;
+        }
+    }
+
+    @Override
+    public <T> T get(String key, Class<T> clazz) {
+        Object value = redisTemplate.opsForValue().get(key);
+        return clazz.cast(value);
+    }
+
+    @Override
+    public void delete(String key) {
+        redisTemplate.delete(key);
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\redis\RedisConfig.java
+package baas.infra.redis;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+
+@Configuration
+public class RedisConfig {
+    @Bean
+    public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory connectionFactory) {
+        RedisTemplate<String, Object> template = new RedisTemplate<>();
+        template.setConnectionFactory(connectionFactory);
+        template.setDefaultSerializer(new GenericJackson2JsonRedisSerializer());
+        return template;
+    }
+
+    @Bean
+    public RedisCacheManager redisCacheManager(RedisTemplate<String, Object> redisTemplate) {
+        return new RedisCacheManager(redisTemplate);
+    }
+}
+
+
