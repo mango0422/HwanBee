@@ -28,10 +28,9 @@ public record MemberJoinReqDto(
         @NotBlank(message = "비밀번호는 필수 입력값입니다.")
         @Pattern(regexp = "\\d{6}", message = "비밀번호는 숫자 6자리여야 합니다.")
         @Size(min = 6, max = 6, message = "비밀번호는 정확히 6자리여야 합니다.")
-        String password,
+        String password
 
-        @NotNull(message = "법인 구분은 필수 입력값입니다.")
-        LegalType legalType
+
 ) {
 
 }

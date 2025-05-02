@@ -1,6 +1,7 @@
 package baas.customer.member.service;
 
 import baas.customer.member.domain.KycStatus;
+import baas.customer.member.domain.LegalType;
 import baas.customer.member.domain.Member;
 import baas.customer.member.dto.request.MemberJoinReqDto;
 import baas.customer.member.dto.response.MemberAuthResDto;
@@ -55,7 +56,7 @@ public class MemberServiceImpl implements MemberService{
                 .address(req.address())
                 .password(passwordEncoder.encode(req.password()))
                 .riskScore(0L)
-                .legalType(req.legalType())
+                .legalType(LegalType.INDIVIDUAL)
                 .kycStatus(KycStatus.PENDING)
                 .build();
 

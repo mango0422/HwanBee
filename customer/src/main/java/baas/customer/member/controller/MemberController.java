@@ -4,9 +4,12 @@ import baas.customer.member.dto.request.MemberJoinReqDto;
 import baas.customer.member.dto.response.MemberInfoResDto;
 import baas.customer.member.dto.response.MemberJoinResDto;
 import baas.customer.member.service.MemberService;
+import baas.customer.security.jwt.dto.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
@@ -27,10 +30,11 @@ public class MemberController {
     }
 
 
-    @GetMapping("/member/{id}")
-    public ResponseEntity<MemberInfoResDto> getMemberInfo(@PathVariable Long id) {
-        log.info("getMemberInfo request: {}", id);
-        MemberInfoResDto memberInfoResDto = memberService.getMemberInfoById(id);
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/member/info")
+    public ResponseEntity<MemberInfoResDto> getMemberInfo(@AuthenticationPrincipal CustomUserDetails customUserDetails) {
+        log.info("getMemberInfo request: {}", customUserDetails);
+        MemberInfoResDto memberInfoResDto = memberService.getMemberInfoById(customUserDetails.getId());
         return ResponseEntity.ok(memberInfoResDto);
     }
 

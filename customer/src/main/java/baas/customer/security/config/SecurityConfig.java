@@ -59,8 +59,8 @@ public class SecurityConfig {
                 // [PART 2]
                 //== URL별 권한 관리 옵션 ==//
                 .authorizeHttpRequests((authz) -> authz
-                        .requestMatchers("/v1/user/join",
-                                "/v1/user/login"
+                        .requestMatchers("/api/customer/v1/join",
+                                "/login"
                         ).anonymous() // 로그인되지 않은 사용자만 접근 가능
                         .requestMatchers(
                                 "/v1/jwt-test",

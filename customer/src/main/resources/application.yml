@@ -6,6 +6,14 @@ spring:
     username: member
     password: member
     driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+  data:
+    redis:
+      host: 34.31.41.231
+      port: 6379
 
 jwt:
   secretKey: ${JWT_SECRET_KEY}
