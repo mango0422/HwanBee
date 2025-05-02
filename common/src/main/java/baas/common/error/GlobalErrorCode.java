@@ -1,0 +1,38 @@
+package baas.common.error;
+
+import baas.common.ErrorReason;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+import static baas.common.consts.HwanBeeConsts.*;
+@Getter
+@AllArgsConstructor
+public enum GlobalErrorCode implements BaseErrorCode {
+    /** example * */
+    EXAMPLE_ERROR("GLOBAL_400_0", "에러 예시 입니다."),
+
+    /** Server 오류 * */
+    HTTP_MESSAGE_NOT_READABLE( "GLOBAL_400_1", "잘못된 형식의 값을 입력했습니다."),
+    NO_APPLE_CODE("GLOBAL_400_2", "애플 코드가 필요합니다."),
+    EMPTY_PARAM_VALUE("GLOBAL_400_3", "빈 파람 값을 입력했습니다."),
+    _INTERNAL_SERVER_ERROR("GLOBAL_500_1", "서버 오류. 관리자에게 문의 부탁드립니다."),
+    INVALID_OAUTH_PROVIDER("GLOBAL_500_2", "지원하지 않는 OAuth Provider 입니다."),
+    SECURITY_CONTEXT_NOT_FOUND("GLOBAL_500_3", "security context not found"),
+
+    /** 토큰 에러 * */
+    INVALID_TOKEN( "AUTH_401_2", "올바르지 않은 토큰입니다."),
+    INVALID_ACCESS_TOKEN_ERROR("AUTH_401_4", "알맞은 accessToken 을 넣어주세요."),
+    EXPIRED_TOKEN("AUTH_401_3", "만료된 엑세스 토큰입니다"),
+    EXPIRED_REFRESH_TOKEN("AUTH_403_1", "인증 시간이 만료되었습니다. 재 로그인 해주세요."),
+
+    /** s3 오류 */
+    S3_OBJECT_NOT_FOUND("S3_500_1", "s3 객체가 존재하지 않습니다.");
+
+    private String code;
+    private String reason;
+
+    @Override
+    public ErrorReason getErrorReason() {
+        return ErrorReason.of(code, reason);
+    }
+}
