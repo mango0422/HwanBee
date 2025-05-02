@@ -5,15 +5,14 @@ plugins {
 
 allprojects {
     group = 'baas'
-    version = '0.0.1-SNAPSHOT'
-
-    repositories {
-        mavenCentral()
-    }
 }
 
 subprojects {
+    apply plugin: 'org.springframework.boot'
+    apply plugin: 'io.spring.dependency-management'
     apply plugin: 'java'
+
+    version = '0.0.1-SNAPSHOT'
 
     java {
         toolchain {
@@ -21,11 +20,21 @@ subprojects {
         }
     }
 
+    repositories {
+        mavenCentral()
+    }
+
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
     }
-    dependencies {
-        implementation 'org.springframework.boot:spring-boot-starter-web'
-    }
 }
 
+project(':infra'){
+    bootJar {
+        enabled = false
+    }
+
+    jar {
+        enabled = true
+    }
+}
