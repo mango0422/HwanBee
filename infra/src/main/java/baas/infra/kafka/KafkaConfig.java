@@ -10,6 +10,8 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.kafka.support.serializer.JsonSerializer;
 
+import baas.infra.kafka.model.CompensatableEvent;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -40,4 +42,11 @@ public class KafkaConfig {
     public <T> KafkaEventPublisher<T> kafkaEventPublisher(KafkaTemplate<String, T> kafkaTemplate) {
         return new KafkaEventPublisher<>(kafkaTemplate);
     }
+
+    @Bean
+    public <T> KafkaCompensatableEventPublisher<T> kafkaCompensatableEventPublisher(
+            KafkaTemplate<String, CompensatableEvent<T>> kafkaTemplate) {
+        return new KafkaCompensatableEventPublisher<>(kafkaTemplate);
+    }
+
 }
