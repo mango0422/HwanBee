@@ -12,12 +12,12 @@ public class RedisCacheManager implements CacheManagerAdapter {
         this.redisTemplate = redisTemplate;
     }
 
-    private final long defaultTimeoutSeconds = 300;
+    private static final long DEFAULT_TIMEOUT_SECONDS = 300;
 
     @Override
     public <T> void put(String key, T value, long timeoutSeconds) {
         if (timeoutSeconds <= 0) {
-            timeoutSeconds = defaultTimeoutSeconds;
+            timeoutSeconds = DEFAULT_TIMEOUT_SECONDS;
         }
         redisTemplate.opsForValue().set(key, value, timeoutSeconds, TimeUnit.SECONDS);
     }
@@ -30,7 +30,7 @@ public class RedisCacheManager implements CacheManagerAdapter {
 
     private long parseDuration(String timeoutWithUnit) {
         if (timeoutWithUnit == null || timeoutWithUnit.isBlank()) {
-            return defaultTimeoutSeconds;
+            return DEFAULT_TIMEOUT_SECONDS;
         }
         timeoutWithUnit = timeoutWithUnit.trim().toLowerCase();
         try {
@@ -45,7 +45,7 @@ public class RedisCacheManager implements CacheManagerAdapter {
                 return Long.parseLong(timeoutWithUnit);
             }
         } catch (NumberFormatException e) {
-            return defaultTimeoutSeconds;
+            return DEFAULT_TIMEOUT_SECONDS;
         }
     }
 
