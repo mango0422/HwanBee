@@ -6,4 +6,6 @@ include 'core-bank'
 include 'customer'
 include 'exchange'
 include 'infra'
+include 'account'
+
 include 'infra-test'
