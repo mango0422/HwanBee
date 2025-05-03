@@ -1,156 +1,141 @@
-# 🛡️ HwanBee Gateway Service
 
-## 📘 개요
+# 🌀 HwanBee Gateway
 
-이 모듈은 `HwanBee MSA 프로젝트`의 **API Gateway 역할**을 수행합니다.  
-외부 요청은 반드시 Gateway를 통해 들어오며, 내부 서비스(User 등)로의 라우팅과 인증 필터링, 로깅, 헤더 제어 등을 담당합니다.
+Spring Cloud Gateway 기반 API Gateway 서비스
 
----
+## 📌 목적
 
-## 🗂️ 프로젝트 구조 및 주요 클래스 설명
+마이크로서비스 간 트래픽을 제어하고, 인증 헤더 처리, Rate Limiting, Swagger 경로 Reverse Proxy 등의 역할을 수행합니다.
 
-### 1. `GatewayApplication.java`
+## ⚙️ 기술 스택
 
-- **기능**: 애플리케이션 진입점 (`@SpringBootApplication`)
-- `@PostConstruct`에서 `Hooks.onOperatorDebug()` 호출하여 **Reactor 디버깅 스택 추적 활성화**
-
----
-
-### 2. `CorsGlobalConfig.java`
-
-- **역할**: 전역 CORS 설정 (WebFlux 기반)
-- 모든 경로에 대해 `allowedOriginPatterns("*")`, `allowedMethods("*")`, `allowCredentials(true)` 적용
-- 실서비스 시에는 `"*"` 대신 `도메인 명시` 필요
+- Java 17
+- Spring Boot 3.4.5
+- Spring Cloud 2024.0.1
+- WebFlux + Security + OAuth2 Resource Server (JWT)
+- Redis (Reactive)
+- SpringDoc (OpenAPI 3)
+- Micrometer + Brave (분산 추적 지원)
 
 ---
 
-### 3. `GatewaySecurityConfig.java`
+## 🏗️ 프로젝트 구조
 
-- **역할**: WebFlux 기반 Spring Security 설정
-- JWT 기반 인증을 사용하는 **Resource Server 역할**
-- `permitAll()`로 Swagger UI 및 `/api/user/**` 경로는 인증 없이 허용
-- 그 외 경로는 `.authenticated()`로 보호됨
-
----
-
-### 4. `SecurityDebugConfig.java`
-
-- **역할**: Spring Security의 WebFlux FilterChain 구조를 **디버깅 시점에 로그로 출력**
-- 개발 환경에서 필터 순서 및 구조 확인용
+```text
+gateway/
+├── config/             # 글로벌 CORS 설정
+├── filter/             # 요청/응답 필터 (GlobalFilter)
+├── resolver/           # KeyResolver (IP 기반)
+├── security/           # Security FilterChain, JWT 인증 설정
+├── GatewayApplication  # 애플리케이션 진입점
+````
 
 ---
 
-### 5. `UserIdHeaderInjectorFilter.java`
+## 🧩 주요 구성 요소
 
-- **역할**: 인증된 사용자(`JwtAuthenticationToken`)의 `sub` 값을 추출하여 **요청 헤더에 `X-USER-ID` 추가**
-- 내부 서비스에서 `userId`를 헤더로 전달받아 처리 가능
-- 순서: `order=0` → 인증 필터 이후 실행
+### 1. 인증 및 헤더 제어
+
+| 클래스                          | 설명                                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `UserIdHeaderInjectorFilter` | JWT 토큰에서 `sub` 추출 → `X-USER-ID` 헤더 삽입                                                        |
+| `RemoveUserIdResponseFilter` | 응답 시 `X-USER-ID` 헤더 제거 (보안 목적)                                                               |
+| `GatewaySecurityConfig`      | `SecurityWebFilterChain` 2개 구성:<br/> - Swagger, 로그인 경로는 인증 없이 허용<br/> - `/api/**`는 JWT 인증 필수 |
+| `SecurityDebugConfig`        | 필터 체인 로그 출력 (디버깅용)                                                                           |
+
+### 2. Rate Limiting
+
+| 클래스              | 설명                                     |
+| ---------------- | -------------------------------------- |
+| `IpKeyResolver`  | Redis 기반 속도 제한용 KeyResolver 구현 (IP 기반) |
+| application.yaml | `RequestRateLimiter` 전역 필터 적용          |
+
+### 3. CORS
+
+| 클래스                | 설명                                                 |
+| ------------------ | -------------------------------------------------- |
+| `CorsGlobalConfig` | 모든 Origin/Method/Header 허용 + `credentials=true` 설정 |
+
+### 4. Swagger 연동
+
+| 구성                      | 설명                                           |
+| ----------------------- | -------------------------------------------- |
+| springdoc 설정            | `/user-api/v3/api-docs` 형태로 reverse proxy 구성 |
+| YML 기반 Swagger path 재매핑 | SpringDoc UI → 실제 서비스 문서로 연결                 |
 
 ---
 
-### 6. `RemoveUserIdResponseFilter.java`
+## 🔐 JWT 인증 흐름
 
-- **역할**: 응답 헤더에서 `X-USER-ID`를 제거하여 외부로 노출되지 않도록 함
-- 민감 정보가 외부에 드러나지 않도록 **보안 고려**한 필터
-- 순서: `order=LOWEST_PRECEDENCE` → 마지막에 실행
-
----
-
-### 7. `IpKeyResolver.java`
-
-- **역할**: Spring Cloud Gateway의 **RateLimiter** 적용 시 클라이언트 식별 키로 IP 사용
-- `X-Forwarded-For` 헤더 기반으로 추출
-- 설정에서 `${@ipKeyResolver}`처럼 참조 가능
+* Gateway에서만 JWT 파싱 및 인증 수행
+* Resource Server 방식으로 `.well-known/jwks.json` 기반으로 검증
+* 인증된 요청은 사용자 ID를 `X-USER-ID`로 downstream 서비스에 전달
+* downstream에서는 JWT를 직접 검증하지 않음 (Zero Trust 보완)
 
 ---
 
-## ⚙️ `application.yaml` 설정 요약
+## 🗂️ application.yaml 주요 설정
 
 ```yaml
 spring:
   application:
     name: gateway
-
   cloud:
     gateway:
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            key-resolver: "#{@ipKeyResolver}"
+            redis-rate-limiter.replenishRate: 10
+            redis-rate-limiter.burstCapacity: 20
+        - name: RemoveRequestHeader
+          args:
+            name: Authorization
+        - name: RemoveRequestHeader
+          args:
+            name: X-USER-ID
+        - name: RemoveRequestHeader
+          args:
+            name: X-USER-ROLE
+        - name: RemoveResponseHeader
+          args:
+            name: X-USER-ID
+        - name: RemoveResponseHeader
+          args:
+            name: X-USER-ROLE
       routes:
         - id: user-api
           uri: http://localhost:8081
           predicates:
             - Path=/api/user/**
-          filters:
-            - StripPrefix=2
-
   security:
     oauth2:
       resourceserver:
         jwt:
           jwk-set-uri: http://localhost:8081/.well-known/jwks.json
           issuer-uri: http://localhost:8081/.well-known/openid-configuration
-
-springdoc:
-  api-docs:
-    path: /v3/api-docs
-  swagger-ui:
-    urls:
-      - url: /api/user/v3/api-docs
-        name: User API
-
-server:
-  port: 8080
-```
-
-- `/api/user/**` → `http://localhost:8081/**`로 라우팅
-- JWT 검증을 위해 `jwk-set-uri`, `issuer-uri` 명시
-- Swagger 문서를 Gateway에서 통합해 보여주도록 구성
-
----
-
-## 🧩 의존성 요약 (`build.gradle`)
-
-```groovy
-dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-security'
-    implementation 'org.springframework.cloud:spring-cloud-starter-gateway'
-    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
-    implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:2.8.6'
-    implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
-    implementation 'com.auth0:java-jwt:4.5.0'
-    // ...
-}
-```
-
-- `spring-cloud-starter-gateway`: Gateway 핵심
-- `springdoc-openapi-starter-webflux-ui`: Swagger UI 연동
-- `spring-boot-starter-oauth2-resource-server`: JWT 인증 필터 자동 등록
-- `java-jwt`: JWT 수동 생성 처리 가능
-
----
-
-## 🔍 로깅 설정 (`logback-spring.xml`)
-
-- `[%X{traceId}] [%X{ip}] [%X{userId}]` → MDC 기반 필드 출력
-- Gateway 내부 라우팅 흐름 및 사용자 식별자 로그에 출력 가능
-- 예시 로그 패턴:
-
-```text
-2025-05-01 12:34:56.789 [reactor-http-nio-1] INFO  baas.gateway.filter.UserIdHeaderInjectorFilter - [123abc] [127.0.0.1] [testuser] ✅ JWT Subject: testuser
 ```
 
 ---
 
-## ✅ 권장 테스트 시나리오
+## 🧪 실행 방법
 
-| 요청                                | 설명              | 예상 응답    |
-| ----------------------------------- | ----------------- | ------------ |
-| `GET /api/user/v3/api-docs`         | Swagger 문서 확인 | OpenAPI JSON |
-| `POST /api/user/users/login`        | 로그인 요청       | JWT 반환     |
-| `GET /api/user/users/me` (with JWT) | 보호된 사용자 API | 사용자 정보  |
+```bash
+./gradlew bootRun
+```
+
+* 기본 포트: `8080`
+* Swagger UI: `http://localhost:8080/swagger-ui.html`
 
 ---
 
-## 📌 실무 팁
+## ✅ TODO 관리 (연동된 이슈)
 
-- 인증된 사용자 ID 전달: `X-USER-ID`를 헤더로 전달하고 응답에서 제거하는 구조는 MSA에서 일반적
-- Swagger 문서는 프록시 구조에서도 `/api/{service}/v3/api-docs` 형태로 확장 가능
-- Gateway를 통해 로깅 필터, RateLimiter, JWT 인증, 요청 라우팅 등 모든 흐름을 통제 가능
+* 자세한 구현 목록 및 향후 계획은 [Gateway 기능 구현 이슈](#)를 참고해주세요.
+
+---
+
+## 🗣️ 문의 / 협업
+
+서비스별 포트번호, Role 기반 필터 확장 등에 대한 제안은 언제든 환영합니다.
+추가 기능 요청 및 PR도 자유롭게 올려주세요.
