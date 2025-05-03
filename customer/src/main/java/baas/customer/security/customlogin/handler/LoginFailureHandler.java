@@ -1,6 +1,7 @@
 package baas.customer.security.customlogin.handler;
 
-import baas.customer.member.dto.MemberLoginResDto;
+
+import baas.customer.member.dto.response.MemberLoginResDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
