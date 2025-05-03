@@ -9,15 +9,18 @@ dependencyManagement {
 }
 
 dependencies {
+    implementation project (":common")
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.cloud:spring-cloud-starter-gateway'
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server' // 🔐 JWT Resource Server
-    implementation 'org.springframework.boot:spring-boot-starter-validation' // ⚠️ 유효성 검사 (추후 API에 필요)
-    implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:2.8.6'
+    implementation platform("io.micrometer:micrometer-bom:1.14.6")
     implementation 'com.fasterxml.jackson.core:jackson-databind' // JSON 처리
     implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive' // Redis Reactive
     implementation 'com.auth0:java-jwt:4.5.0' // JWT 처리
-    // implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:2.8.6' // OpenAPI 3.0 문서화
+    implementation 'org.springdoc:springdoc-openapi-starter-webflux-ui:2.8.6' // OpenAPI 3.0 문서화
+    implementation "io.micrometer:micrometer-registry-datadog"
+    implementation "io.micrometer:micrometer-tracing-bridge-brave"
+//    implementation 'io.opentelemetry:opentelemetry-exporter-otlp:1.49.0'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
