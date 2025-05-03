@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @RestController
-@RequestMapping("api/customer/v1")
+@RequestMapping("api/customers/v1")
 @RequiredArgsConstructor
 public class MemberController {
 
@@ -31,7 +31,7 @@ public class MemberController {
 
 
     @PreAuthorize("isAuthenticated()")
-    @GetMapping("/member/info")
+    @GetMapping("/me")
     public ResponseEntity<MemberInfoResDto> getMemberInfo(@AuthenticationPrincipal CustomUserDetails customUserDetails) {
         log.info("getMemberInfo request: {}", customUserDetails);
         MemberInfoResDto memberInfoResDto = memberService.getMemberInfoById(customUserDetails.getId());

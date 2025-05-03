@@ -23,7 +23,7 @@ public class CustomJsonMemberNamePasswordAuthenticationFilter extends AbstractAu
     private final ObjectMapper objectMapper;
 
     public CustomJsonMemberNamePasswordAuthenticationFilter(ObjectMapper objectMapper) {
-        super("/login");
+        super("/api/customers/v1/login");
         this.objectMapper = objectMapper;
     }
 
