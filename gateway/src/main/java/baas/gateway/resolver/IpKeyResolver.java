@@ -5,17 +5,19 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 
 import reactor.core.publisher.Mono;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
+import java.util.Optional;
 
 @Component("ipKeyResolver")
 public class IpKeyResolver implements KeyResolver {
-    private static final Logger log = LoggerFactory.getLogger(IpKeyResolver.class);
-
     @Override
     public Mono<String> resolve(ServerWebExchange exchange) {
-        return Mono.just(exchange.getRequest()
-                .getHeaders()
-                .getFirst("X-Forwarded-For"));
+        return Mono.justOrEmpty(exchange.getRequest()
+                        .getHeaders()
+                        .getFirst("X-Forwarded-For"))
+                .switchIfEmpty(Mono.justOrEmpty(
+                        Optional.ofNullable(exchange.getRequest().getRemoteAddress())
+                                .map(addr -> addr.getAddress().getHostAddress())
+                ));
     }
 }
