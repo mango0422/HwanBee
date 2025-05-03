@@ -3,13 +3,32 @@ spring:
     name: gateway
   cloud:
     gateway:
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            key-resolver: "#{@ipKeyResolver}"
+            redis-rate-limiter.replenishRate: 10
+            redis-rate-limiter.burstCapacity: 20
+        - name: RemoveRequestHeader
+          args:
+            name: Authorization
+        - name: RemoveRequestHeader
+          args:
+            name: X-USER-ID
+        - name: RemoveRequestHeader
+          args:
+            name: X-USER-ROLE
+        - name: RemoveResponseHeader
+          args:
+            name: X-USER-ID
+        - name: RemoveResponseHeader
+          args:
+            name: X-USER-ROLE
       routes:
         - id: user-api
           uri: http://localhost:8081
           predicates:
             - Path=/api/user/**
-          filters:
-            - StripPrefix=2
 
   security:
     oauth2:
