@@ -5,9 +5,7 @@ import baas.common.error.BaseErrorException;
 
 public class AccountOwnershipMismatchException extends BaseErrorException {
 
-	public static final BaseErrorException EXCEPTION = new AccountOwnershipMismatchException();
-
-	private AccountOwnershipMismatchException() {
+	public AccountOwnershipMismatchException() {
 		super(AccountErrorCode.ACCOUNT_OWNERSHIP_MISMATCH);
 	}
 }

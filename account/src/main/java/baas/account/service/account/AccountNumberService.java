@@ -27,7 +27,7 @@ public class AccountNumberService {
 			case MULTI_CURRENCY_SAVINGS:
 				return generateAccountNumber(AccountConstants.MULTI_CURRENCY_SAVINGS_TYPE_CODE, getSubjectCodeByProductType(productType)); // 다중통화 저축 계좌 (16: 다중통화, 002: 저축)
 			default:
-				throw AccountTypeNotFoundException.EXCEPTION;
+				throw new AccountTypeNotFoundException();
 		}
 	}
 
