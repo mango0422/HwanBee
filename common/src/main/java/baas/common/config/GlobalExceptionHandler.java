@@ -61,7 +61,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         final ErrorReason errorReason =
                 ErrorReason.of(status.value(),httpStatus.name(), errorsToJsonString);
         final ErrorResponse errorResponse = ErrorResponse.from(errorReason);
-        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getCode())).body(errorResponse);
+        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getStatus())).body(errorResponse);
     }
 
     @Nullable
@@ -73,7 +73,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         final GlobalErrorCode globalErrorCode = GlobalErrorCode.HTTP_MESSAGE_NOT_READABLE;
         final ErrorReason errorReason = globalErrorCode.getErrorReason();
         final ErrorResponse errorResponse = ErrorResponse.from(errorReason);
-        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getCode())).body(errorResponse);
+        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getStatus())).body(errorResponse);
     }
 
     // 비즈니스 로직 에러 처리
@@ -82,7 +82,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             BaseErrorException e, HttpServletRequest request) {
         final ErrorReason errorReason = e.getErrorCode().getErrorReason();
         final ErrorResponse errorResponse = ErrorResponse.from(errorReason);
-        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getCode()))
+        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getStatus()))
                 .body(errorResponse);
     }
 
