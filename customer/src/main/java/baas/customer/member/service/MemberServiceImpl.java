@@ -1,5 +1,7 @@
 package baas.customer.member.service;
 
+import baas.common.error.BaseErrorException;
+import baas.common.error.GlobalErrorCode;
 import baas.customer.member.domain.KycStatus;
 import baas.customer.member.domain.LegalType;
 import baas.customer.member.domain.Member;
@@ -7,6 +9,7 @@ import baas.customer.member.dto.request.MemberJoinReqDto;
 import baas.customer.member.dto.response.MemberAuthResDto;
 import baas.customer.member.dto.response.MemberInfoResDto;
 import baas.customer.member.dto.response.MemberJoinResDto;
+import baas.customer.member.exception.MemberErrorCode;
 import baas.customer.member.repository.MemberRepository;
 import baas.customer.security.jwt.dto.CustomUserDetails;
 
@@ -28,7 +31,7 @@ public class MemberServiceImpl implements MemberService{
     public MemberAuthResDto getMemberAuthByCustomUserDetails(CustomUserDetails userDetails) {
         // 1) UserDetails 에 담긴 id 로 Member 조회
         Member member = memberRepository.findById(userDetails.getId())
-                .orElseThrow(() -> new EntityNotFoundException("회원이 존재하지 않습니다. id=" + userDetails.getId()));
+                .orElseThrow(() -> new BaseErrorException(MemberErrorCode.MEMBER_NOT_FOUND));
 
 
         // 3) DTO 생성 및 반환
@@ -45,7 +48,7 @@ public class MemberServiceImpl implements MemberService{
     public MemberJoinResDto join(MemberJoinReqDto req) {
         // 0) 이메일 중복 체크
         if (memberRepository.existsByEmail(req.email())) {
-            throw new IllegalArgumentException("이미 사용 중인 이메일입니다.");
+            throw new BaseErrorException(MemberErrorCode.MEMBER_NOT_FOUND);
         }
 
         // 1) 엔티티 조립
@@ -71,7 +74,7 @@ public class MemberServiceImpl implements MemberService{
     @Transactional(readOnly = true)
     public MemberInfoResDto getMemberInfoById(Long id) {
         Member member = memberRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("회원이 존재하지 않습니다. id=" + id));
+                .orElseThrow(() -> new BaseErrorException(MemberErrorCode.MEMBER_NOT_FOUND));
 
         return MemberInfoResDto.from(member);
     }

@@ -1,6 +1,8 @@
 package baas.customer.security.jwt.service;
 
+import baas.common.error.BaseErrorException;
 import baas.customer.member.domain.Member;
+import baas.customer.member.exception.MemberErrorCode;
 import baas.customer.member.repository.MemberRepository;
 import baas.customer.security.config.JwtConfig;
 import baas.customer.security.jwt.dto.MemberLoginSuccessRes;
@@ -30,7 +32,7 @@ public class JwtServiceImpl implements JwtService {
     @Override
     public String createAccessToken(String email) {
         Member member = memberRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다."));;
+                .orElseThrow(() -> new BaseErrorException(MemberErrorCode.MEMBER_NOT_FOUND));
         return jwtTokenProvider.generateAccessToken(email, member.getId());
     }
 

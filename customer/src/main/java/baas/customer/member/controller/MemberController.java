@@ -21,7 +21,6 @@ public class MemberController {
      private final MemberService memberService;
 
 
-
     @PostMapping("/join")
     public ResponseEntity<MemberJoinResDto> join(@RequestBody MemberJoinReqDto memberJoinReqDto) {
         log.info("join request: {}", memberJoinReqDto);
@@ -37,7 +36,6 @@ public class MemberController {
         MemberInfoResDto memberInfoResDto = memberService.getMemberInfoById(customUserDetails.getId());
         return ResponseEntity.ok(memberInfoResDto);
     }
-
 
 
 }
