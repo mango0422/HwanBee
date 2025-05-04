@@ -36,7 +36,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             WebRequest request) {
         final HttpStatus status = (HttpStatus) statusCode;
         final ErrorReason errorReason =
-                ErrorReason.of(status.name(), ex.getMessage());
+                ErrorReason.of(status.value(),status.name(), ex.getMessage());
         final ErrorResponse errorResponse = ErrorResponse.from(errorReason);
         return super.handleExceptionInternal(ex, errorResponse, headers, status, request);
     }
@@ -59,7 +59,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                         .map(e -> e.getKey() + " : " + e.getValue())
                         .collect(Collectors.joining("|"));
         final ErrorReason errorReason =
-                ErrorReason.of(httpStatus.name(), errorsToJsonString);
+                ErrorReason.of(status.value(),httpStatus.name(), errorsToJsonString);
         final ErrorResponse errorResponse = ErrorResponse.from(errorReason);
         return ResponseEntity.status(HttpStatus.valueOf(errorReason.getCode())).body(errorResponse);
     }
