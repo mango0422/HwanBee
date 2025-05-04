@@ -5,9 +5,7 @@ import baas.common.error.BaseErrorException;
 
 public class AccountNotFoundException extends BaseErrorException {
 
-	public static final BaseErrorException EXCEPTION = new AccountNotFoundException();
-
-	private AccountNotFoundException() {
+	public AccountNotFoundException() {
 		super(AccountErrorCode.ACCOUNT_NOT_FOUND);
 	}
 }
