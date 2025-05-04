@@ -11,15 +11,12 @@ import java.time.LocalDateTime;
 @Getter
 @Entity
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class FXAccount {
+public class ForeignDeposit {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "fx_account_id")
     private Long id;
 
     private String accountNumber;
-    private AccountType type;
-    private AccountStatus status;
 
     /**
      * ManyToOne을 사용한 이유
@@ -35,5 +32,5 @@ public class FXAccount {
 
     private Long memberId;
 
-    private LocalDateTime openedAt;
+    private LocalDateTime lastUpdatedAt;
 }
