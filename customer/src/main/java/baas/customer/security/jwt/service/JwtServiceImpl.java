@@ -1,20 +1,21 @@
 package baas.customer.security.jwt.service;
 
 import baas.common.error.BaseErrorException;
+import baas.common.response.SuccessResponse;
 import baas.customer.member.domain.Member;
+import baas.customer.member.dto.response.MemberLoginResDto;
 import baas.customer.member.exception.MemberErrorCode;
 import baas.customer.member.repository.MemberRepository;
 import baas.customer.security.config.JwtConfig;
-import baas.customer.security.jwt.dto.MemberLoginSuccessRes;
+
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
@@ -43,14 +44,15 @@ public class JwtServiceImpl implements JwtService {
 
     @Override
     public void sendTokens(HttpServletResponse res, String at, String rt) {
-        // 응답 바디
-        var body = MemberLoginSuccessRes.builder()
-                .success(true)
-                .message("로그인 성공")
-                .accessToken(at)
-                .refreshToken(rt)
-                .build();
-        jwtTokenSender.writeJsonResponse(res, body);
+
+
+        MemberLoginResDto dto = MemberLoginResDto.builder()
+            .accessToken(at)
+            .refreshToken(rt)
+            .build();
+
+
+        jwtTokenSender.writeJsonResponse(res, dto);
 
         // 쿠키
         jwtTokenSender.addCookie(res, jwtConfig.getAccessTokenName(), at, "/", jwtConfig.getAccessTokenExpirationPeriod(), false);

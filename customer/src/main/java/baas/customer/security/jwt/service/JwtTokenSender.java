@@ -2,9 +2,14 @@ package baas.customer.security.jwt.service;
 
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import baas.common.response.SuccessResponse;
+import baas.customer.member.dto.response.MemberLoginResDto;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -23,11 +28,16 @@ public class JwtTokenSender {
         res.addCookie(c);
     }
 
-    public void writeJsonResponse(HttpServletResponse res, Object body) {
-        res.setContentType("application/json;charset=UTF-8");
-        res.setStatus(HttpServletResponse.SC_OK);
+    public void writeJsonResponse(HttpServletResponse response, MemberLoginResDto body) {
+        SuccessResponse<MemberLoginResDto> resp =
+            SuccessResponse.onSuccess(HttpServletResponse.SC_OK, body);
+
+
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
         try {
-            res.getWriter().write(objectMapper.writeValueAsString(body));
+            response.getWriter().write(objectMapper.writeValueAsString(resp));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

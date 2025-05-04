@@ -1,8 +1,12 @@
 package baas.customer.security.customlogin.handler;
 
 
+import baas.common.ErrorReason;
+import baas.common.error.ErrorResponse;
 import baas.customer.member.dto.response.MemberLoginResDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import baas.customer.member.exception.MemberErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -24,23 +28,17 @@ public class LoginFailureHandler extends SimpleUrlAuthenticationFailureHandler {
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
                                         AuthenticationException exception) throws
             IOException {
-        // 여기에 실패 처리 로직을 구현합니다.
-        response.setContentType("application/json;charset=UTF-8");
-        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        MemberLoginResDto memberLoginRes = MemberLoginResDto.builder()
-                .success(false)
-                .message("로그인 실패")
-                .accessToken("")
-                .refreshToken("")
-                .build();
+        ErrorReason er = MemberErrorCode.AUTHENTICATION_FAILED.getErrorReason();
 
-        try {
-            String jsonResponse = objectMapper.writeValueAsString(memberLoginRes);
-            response.getWriter().write(jsonResponse);
-        } catch (IOException e) {
-            log.error("응답 작성 중 에러 발생", e);
+        ErrorResponse commonResp = ErrorResponse.from(er);
 
-        }
+
+        response.setStatus(er.getStatus());
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+
+        objectMapper.writeValue(response.getWriter(), commonResp);
 
     }
 }

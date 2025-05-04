@@ -6,6 +6,7 @@ import baas.customer.security.customlogin.handler.LoginFailureHandler;
 import baas.customer.security.customlogin.handler.LoginSuccessHandler;
 import baas.customer.security.customlogin.service.CustomLoginMemberService;
 import baas.customer.security.exception.CustomAuthenticationEntryPoint;
+import baas.customer.security.exception.RestAccessDeniedHandler;
 import baas.customer.security.jwt.filter.JwtAuthenticationProcessingFilter;
 import baas.customer.security.jwt.repository.RefreshTokenRepository;
 import baas.customer.security.jwt.service.JwtService;
@@ -25,6 +26,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -44,8 +46,11 @@ public class SecurityConfig {
     private final LoginSuccessHandler loginSuccessHandler;
     private final LoginFailureHandler loginFailureHandler;
 
+
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http,
+        CustomAuthenticationEntryPoint authenticationEntryPoint,
+        RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
                 // [PART 1]
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -59,13 +64,12 @@ public class SecurityConfig {
                 // [PART 2]
                 //== URL별 권한 관리 옵션 ==//
                 .authorizeHttpRequests((authz) -> authz
-                        .requestMatchers("/api/customer/v1/join",
-                                "/login"
+                        .requestMatchers(
+                                "/api/customers/v1/login"
                         ).anonymous() // 로그인되지 않은 사용자만 접근 가능
                         .requestMatchers(
-                                "/v1/jwt-test",
-                                "/login",
-                                "/v1/auth"
+                            "/api/customers/v1/join",
+                            "/api/customers/v1/auth"
                         ).permitAll() // 해당 요청은 모두 허용
 
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**",
@@ -77,7 +81,9 @@ public class SecurityConfig {
 
                 // Custom Exception Handling
                 .exceptionHandling(exceptionHandling ->
-                        exceptionHandling.authenticationEntryPoint(customAuthenticationEntryPoint(new ObjectMapper()))
+                        exceptionHandling
+                            .authenticationEntryPoint(authenticationEntryPoint)
+                            .accessDeniedHandler(accessDeniedHandler)
                 );
 
         // [PART4]
@@ -91,8 +97,13 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CustomAuthenticationEntryPoint customAuthenticationEntryPoint(ObjectMapper objectMapper) {
+    public CustomAuthenticationEntryPoint customAuthenticationEntryPoint() {
         return new CustomAuthenticationEntryPoint(objectMapper);
+    }
+
+    @Bean
+    public RestAccessDeniedHandler restAccessDeniedHandler() {
+        return new RestAccessDeniedHandler(objectMapper);
     }
 
     @Bean

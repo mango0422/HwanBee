@@ -10,6 +10,7 @@ import baas.customer.member.dto.response.MemberAuthResDto;
 import baas.customer.member.dto.response.MemberInfoResDto;
 import baas.customer.member.dto.response.MemberJoinResDto;
 import baas.customer.member.exception.MemberErrorCode;
+import baas.customer.member.exception.MemberErrorException;
 import baas.customer.member.repository.MemberRepository;
 import baas.customer.security.jwt.dto.CustomUserDetails;
 
@@ -48,7 +49,7 @@ public class MemberServiceImpl implements MemberService{
     public MemberJoinResDto join(MemberJoinReqDto req) {
         // 0) 이메일 중복 체크
         if (memberRepository.existsByEmail(req.email())) {
-            throw new BaseErrorException(MemberErrorCode.MEMBER_NOT_FOUND);
+            throw new MemberErrorException(MemberErrorCode.MEMBER_ALREADY_EXISTS);
         }
 
         // 1) 엔티티 조립

@@ -1,10 +1,16 @@
 package baas.customer.security.exception;
 
-import baas.customer.security.exception.dto.ErrorResponse;
+import baas.common.ErrorReason;
+
+import baas.common.error.ErrorResponse;
+import baas.customer.member.exception.MemberErrorCode;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 
@@ -20,11 +26,12 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException authException) throws IOException {
 
-        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
+        ErrorReason er = MemberErrorCode.ACCESS_DENIED.getErrorReason();
+        ErrorResponse commonResp = ErrorResponse.from(er);
 
-        ErrorResponse errorResponse = new ErrorResponse("Access Denied", request.getRequestURI());
-        response.getWriter().write(objectMapper.writeValueAsString(errorResponse));
+        response.setStatus(er.getStatus());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        objectMapper.writeValue(response.getWriter(), commonResp);
     }
 }
