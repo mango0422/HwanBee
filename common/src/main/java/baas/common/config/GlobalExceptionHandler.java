@@ -36,7 +36,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             WebRequest request) {
         final HttpStatus status = (HttpStatus) statusCode;
         final ErrorReason errorReason =
-                ErrorReason.of(status.name(), ex.getMessage());
+                ErrorReason.of(status.value(),status.name(), ex.getMessage());
         final ErrorResponse errorResponse = ErrorResponse.from(errorReason);
         return super.handleExceptionInternal(ex, errorResponse, headers, status, request);
     }
@@ -59,9 +59,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                         .map(e -> e.getKey() + " : " + e.getValue())
                         .collect(Collectors.joining("|"));
         final ErrorReason errorReason =
-                ErrorReason.of(httpStatus.name(), errorsToJsonString);
+                ErrorReason.of(status.value(),httpStatus.name(), errorsToJsonString);
         final ErrorResponse errorResponse = ErrorResponse.from(errorReason);
-        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getCode())).body(errorResponse);
+        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getStatus())).body(errorResponse);
     }
 
     @Nullable
@@ -73,7 +73,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         final GlobalErrorCode globalErrorCode = GlobalErrorCode.HTTP_MESSAGE_NOT_READABLE;
         final ErrorReason errorReason = globalErrorCode.getErrorReason();
         final ErrorResponse errorResponse = ErrorResponse.from(errorReason);
-        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getCode())).body(errorResponse);
+        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getStatus())).body(errorResponse);
     }
 
     // 비즈니스 로직 에러 처리
@@ -82,7 +82,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             BaseErrorException e, HttpServletRequest request) {
         final ErrorReason errorReason = e.getErrorCode().getErrorReason();
         final ErrorResponse errorResponse = ErrorResponse.from(errorReason);
-        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getCode()))
+        return ResponseEntity.status(HttpStatus.valueOf(errorReason.getStatus()))
                 .body(errorResponse);
     }
 
