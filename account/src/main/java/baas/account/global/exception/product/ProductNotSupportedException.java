@@ -5,9 +5,7 @@ import baas.common.error.BaseErrorException;
 
 public class ProductNotSupportedException extends BaseErrorException {
 
-	public static final BaseErrorException EXCEPTION = new ProductNotSupportedException();
-
-	private ProductNotSupportedException() {
+	public ProductNotSupportedException() {
 		super(ProductErrorCode.PRODUCT_NOT_FOUND);
 	}
 }

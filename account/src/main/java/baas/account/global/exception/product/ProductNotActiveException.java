@@ -5,9 +5,7 @@ import baas.common.error.BaseErrorException;
 
 public class ProductNotActiveException extends BaseErrorException {
 
-	public static final ProductNotActiveException EXCEPTION = new ProductNotActiveException();
-
-	private ProductNotActiveException() {
+	public ProductNotActiveException() {
 		super(ProductErrorCode.PRODUCT_NOT_ACTIVE);
 	}
 }

@@ -5,9 +5,7 @@ import baas.common.error.BaseErrorException;
 
 public class ProductNotFoundException extends BaseErrorException {
 
-	public static final BaseErrorException EXCEPTION = new ProductNotFoundException();
-
-	private ProductNotFoundException() {
+	public ProductNotFoundException() {
 		super(ProductErrorCode.PRODUCT_NOT_FOUND);
 	}
 }
