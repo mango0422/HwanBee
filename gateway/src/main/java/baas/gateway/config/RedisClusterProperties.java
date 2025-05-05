@@ -6,52 +6,34 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 @Component
-@ConfigurationProperties(prefix = "spring.data.redis")
+@ConfigurationProperties(prefix = "spring.data.redis.cluster")
 public class RedisClusterProperties {
 
-    /** spring.data.redis.cluster.nodes */
-    private List<String> clusterNodes;
+    /**
+     * spring.data.redis.cluster.nodes
+     */
+    private List<String> nodes;
 
-    /** spring.data.redis.cluster.max-redirects */
-    private Integer clusterMaxRedirects;
-
-    /** spring.data.redis.username */
-    private String username;
-
-    /** spring.data.redis.password */
-    private String password;
+    /**
+     * spring.data.redis.cluster.max-redirects
+     */
+    private Integer maxRedirects;
 
     // getters / setters
 
-    public List<String> getClusterNodes() {
-        return clusterNodes;
+    public List<String> getNodes() {
+        return nodes;
     }
 
-    public void setClusterNodes(List<String> clusterNodes) {
-        this.clusterNodes = clusterNodes;
+    public void setNodes(List<String> nodes) {
+        this.nodes = nodes;
     }
 
-    public Integer getClusterMaxRedirects() {
-        return clusterMaxRedirects;
+    public Integer getMaxRedirects() {
+        return maxRedirects;
     }
 
-    public void setClusterMaxRedirects(Integer clusterMaxRedirects) {
-        this.clusterMaxRedirects = clusterMaxRedirects;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
+    public void setMaxRedirects(Integer maxRedirects) {
+        this.maxRedirects = maxRedirects;
     }
 }

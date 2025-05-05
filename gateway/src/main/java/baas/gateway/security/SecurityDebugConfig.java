@@ -19,7 +19,8 @@ public class SecurityDebugConfig {
             log.debug("=== Spring Security WebFlux FilterChain ===");
             for (SecurityWebFilterChain chain : chains) {
                 chain.getWebFilters()
-                        .doOnEach(f -> log.debug("  filter → {}", f.getClass().getName()));
+                        .doOnNext(f -> log.debug("  filter → {}", f.getClass().getName()))
+                        .subscribe();  // ← 구독을 해야 doOnNext가 실행됩니다
             }
         };
     }
