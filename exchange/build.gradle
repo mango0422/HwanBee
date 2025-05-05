@@ -22,6 +22,10 @@ dependencies {
     // Swagger
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.3.0'
 
+    // Feign Client
+    //feign
+    implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
+    implementation group: 'io.github.openfeign', name: 'feign-gson', version: '11.0'
     implementation project(':common')
 
 
@@ -31,7 +35,15 @@ dependencies {
     testAnnotationProcessor 'org.projectlombok:lombok'
 
 }
+ext {
+    set('springCloudVersion', "2024.0.0")
+}
 
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+    }
+}
 tasks.named('test') {
     useJUnitPlatform()
 }

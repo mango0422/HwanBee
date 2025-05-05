@@ -1,14 +1,14 @@
 package baas.exchange.domain;
+import baas.exchange.dto.ExchangeRateResponse;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Getter
 @Entity
+@AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ExchangeRate {
 
@@ -45,4 +45,45 @@ public class ExchangeRate {
 
     // 서울 외국환중개 장부가격
     private String seoulBookRate;
+
+
+    @Builder(access = AccessLevel.PRIVATE)
+    private ExchangeRate(
+            String currencyCode,
+            String currencyName,
+            String buyRate,
+            String sellRate,
+            String baseRate,
+            String bookRate,
+            String yearlyRate,
+            String tenDayRate,
+            String seoulBaseRate,
+            String seoulBookRate
+    ) {
+        this.currencyCode = currencyCode;
+        this.currencyName = currencyName;
+        this.buyRate = buyRate;
+        this.sellRate = sellRate;
+        this.baseRate = baseRate;
+        this.bookRate = bookRate;
+        this.yearlyRate = yearlyRate;
+        this.tenDayRate = tenDayRate;
+        this.seoulBaseRate = seoulBaseRate;
+        this.seoulBookRate = seoulBookRate;
+    }
+
+    public static ExchangeRate createExchangeRate(String currencyCode, String currencyName, String ttb, String tts, String dealBaseRate, String bookPrice, String yearlyRate, String tenDayRate, String seoulDealBaseRate, String seoulBookPrice) {
+        return ExchangeRate.builder()
+                .currencyCode(currencyCode)
+                .currencyName(currencyName)
+                .buyRate(ttb)
+                .sellRate(tts)
+                .baseRate(dealBaseRate)
+                .bookRate(bookPrice)
+                .yearlyRate(yearlyRate)
+                .tenDayRate(tenDayRate)
+                .seoulBaseRate(seoulDealBaseRate)
+                .seoulBookRate(seoulBookPrice)
+                .build();
+    }
 }
