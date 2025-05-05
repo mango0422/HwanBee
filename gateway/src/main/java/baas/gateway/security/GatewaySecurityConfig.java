@@ -12,8 +12,17 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 @EnableWebFluxSecurity
 public class GatewaySecurityConfig {
 
+    private final RestAuthenticationEntryPoint authEntryPoint;
+    private final RestAccessDeniedHandler accessDeniedHandler;
+
+    public GatewaySecurityConfig(RestAuthenticationEntryPoint authEntryPoint,
+                                 RestAccessDeniedHandler accessDeniedHandler) {
+        this.authEntryPoint = authEntryPoint;
+        this.accessDeniedHandler = accessDeniedHandler;
+    }
+
     @Bean
-    @Order(0) // Swagger, login 우회용 고우선순위 체인
+    @Order(0)
     public SecurityWebFilterChain swaggerBypassChain(ServerHttpSecurity http) {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
@@ -24,20 +33,22 @@ public class GatewaySecurityConfig {
                                 "/login/**",
                                 "/oauth2/**"
                         ).permitAll()
-                        .anyExchange().denyAll()) // 혹시 모를 노출 차단
+                        .anyExchange().denyAll())
                 .build();
     }
 
     @Bean
-    @Order(1) // 실제 API 인증 체인
+    @Order(1)
     public SecurityWebFilterChain apiSecurityChain(ServerHttpSecurity http) {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(ex -> ex
                         .pathMatchers("/api/**").authenticated()
                         .anyExchange().permitAll())
-                .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(Customizer.withDefaults()))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(authEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 .build();
     }
 }

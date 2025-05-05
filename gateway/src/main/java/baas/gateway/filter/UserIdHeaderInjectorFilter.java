@@ -30,6 +30,6 @@ public class UserIdHeaderInjectorFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return 0; // 인증 이후에 실행
+        return Ordered.LOWEST_PRECEDENCE - 1;
     }
 }

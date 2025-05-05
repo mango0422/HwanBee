@@ -29,13 +29,27 @@ spring:
           uri: http://localhost:8081
           predicates:
             - Path=/api/user/**
-
   security:
     oauth2:
       resourceserver:
         jwt:
           jwk-set-uri: http://localhost:8081/.well-known/jwks.json
           issuer-uri: http://localhost:8081/.well-known/openid-configuration
+  data:
+    redis:
+      cluster:
+        nodes:
+          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_1}
+          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_2}
+          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_3}
+          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_4}
+          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_5}
+          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_6}
+        max-redirects: 3
+      username: default
+      password: ${REDIS_CLUSTER_PASSWORD}
+  config:
+    import: optional:file:.env[.properties]
 
 springdoc:
   api-docs:
@@ -49,3 +63,20 @@ springdoc:
 
 server:
   port: 8080
+
+logging:
+  level:
+    # Spring Data Redis Reactive 연결 로그
+    org.springframework.data.redis.connection.lettuce: DEBUG       # SDR가 LettuceConnectionFactory를 생성하는 과정:contentReference[oaicite:5]{index=5}
+
+    # Lettuce Core
+    io.lettuce.core: DEBUG                                         # 전체 Lettuce 동작 로그 수집:contentReference[oaicite:6]{index=6}
+    io.lettuce.core.protocol: DEBUG                                # 프로토콜 입출력(버퍼 디코딩/인코딩) 로그:contentReference[oaicite:7]{index=7}
+    io.lettuce.core.protocol.CommandHandler: DEBUG                 # 명령 핸들러 내부 상태 로깅
+    io.lettuce.core.protocol.DefaultEndpoint: DEBUG                # 엔드포인트 연결/해제 로그
+
+    # Lettuce Cluster
+    io.lettuce.core.cluster.RedisClusterClient: DEBUG              # 시드 노드 접속 및 클라이언트 생성 로그:contentReference[oaicite:8]{index=8}
+    io.lettuce.core.cluster.ClusterTopologyRefresh: TRACE          # CLUSTER SLOTS 명령 전송·응답 세부 로그:contentReference[oaicite:9]{index=9}
+    io.lettuce.core.cluster.ClusterTopologyRefreshTrigger: DEBUG   # Adaptive 트리거 감지 로그:contentReference[oaicite:10]{index=10}
+    io.lettuce.core.cluster.ClusterTopologyRefreshScheduler: DEBUG # 주기적 토폴로지 갱신 스케줄러 로그:contentReference[oaicite:11]{index=11}
