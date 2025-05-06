@@ -1,0 +1,29 @@
+package baas.account.dto.response;
+
+import baas.account.entity.account.Account;
+import baas.account.entity.product.ProductType;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "계좌 생성 응답 DTO")
+public record AccountCreationResDto(
+	@Schema(description = "생성된 계좌 ID", example = "1000001")
+	Long accountId,
+
+	@Schema(description = "계좌 번호", example = "110-123-456789")
+	String accountNumber,
+
+	@Schema(description = "계좌 이름", example = "비상금통장")
+	String accountName,
+
+	@Schema(description = "계좌 타입", example = "KRW_SAVINGS")
+	ProductType productType
+) {
+	public static AccountCreationResDto from(Account account) {
+		return new AccountCreationResDto(
+			account.getAccountId(),
+			account.getAccountNumber(),
+			account.getAccountName(),
+			account.getProductType()
+		);
+	}
+}
