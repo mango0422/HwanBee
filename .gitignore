@@ -41,3 +41,8 @@ bin/
 ### Mac OS ###
 .DS_Store
 .idea/
+
+### test-purpose ###
+testdb/
+test-user/
+test-account/
