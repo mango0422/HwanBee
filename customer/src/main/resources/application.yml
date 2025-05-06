@@ -1,0 +1,36 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+
+  application:
+    name: ${SPRING_APPLICATION_NAME}
+
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DB}?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
+
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO}
+
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: ${SPRING_DATA_REDIS_PORT}
+      password: ${SPRING_DATA_REDIS_PASSWORD}
+
+jwt:
+  secretKey:    ${JWT_SECRET_KEY}
+  redirect-uri: ${JWT_REDIRECT_URI}
+
+  access:
+    expiration:    ${JWT_ACCESS_EXPIRATION}
+    cookie:        ${JWT_ACCESS_COOKIE}
+    cookie.domain: ${JWT_ACCESS_COOKIE_DOMAIN}
+
+  refresh:
+    expiration:    ${JWT_REFRESH_EXPIRATION}
+    cookie:        ${JWT_REFRESH_COOKIE}
+    cookie.domain: ${JWT_REFRESH_COOKIE_DOMAIN}
