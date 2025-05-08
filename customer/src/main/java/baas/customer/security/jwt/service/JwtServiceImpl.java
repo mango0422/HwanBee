@@ -56,7 +56,7 @@ public class JwtServiceImpl implements JwtService {
 
         // 쿠키
         jwtTokenSender.addCookie(res, jwtConfig.getAccessTokenName(), at, "/", jwtConfig.getAccessTokenExpirationPeriod(), false);
-        jwtTokenSender.addCookie(res, jwtConfig.getRefreshTokenName(), rt, "/api/v1/refresh/token", jwtConfig.getRefreshTokenExpirationPeriod(), true);
+        jwtTokenSender.addCookie(res, jwtConfig.getRefreshTokenName(), rt, "/api/customers/v1/refresh", jwtConfig.getRefreshTokenExpirationPeriod(), true);
     }
 
     @Override

@@ -31,7 +31,10 @@ public class GatewaySecurityConfig {
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
                                 "/login/**",
-                                "/oauth2/**"
+                                "/oauth2/**",
+                                "/api/customers/v1/login",
+                                "/api/customers/v1/join",
+                                "/api/customers/v1/refresh"
                         ).permitAll()
                         .anyExchange().denyAll())
                 .build();
