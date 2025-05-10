@@ -25,10 +25,10 @@ spring:
           args:
             name: X-USER-ROLE
       routes:
-        - id: user-api
+        - id: customer-service
           uri: http://localhost:8081
           predicates:
-            - Path=/api/user/**
+            - Path=/api/customers/**
   security:
     oauth2:
       resourceserver:
@@ -83,17 +83,3 @@ logging:
     io.netty: WARN
     reactor.netty: WARN
 
-management:
-  metrics:
-    export:
-      datadog:
-        api-key: ${DATADOG_API_KEY}
-        host-tag: ${HOSTNAME}
-        uri: https://api.datadoghq.com
-  tracing:
-    sampling:
-      probability: 0.1
-  endpoints:
-    web:
-      exposure:
-        include: health,metrics,prometheus
