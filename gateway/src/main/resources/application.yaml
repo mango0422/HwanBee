@@ -4,11 +4,11 @@ spring:
   cloud:
     gateway:
       default-filters:
-        - name: RequestRateLimiter
-          args:
-            key-resolver: "#{@ipKeyResolver}"
-            redis-rate-limiter.replenishRate: 10
-            redis-rate-limiter.burstCapacity: 20
+#        - name: RequestRateLimiter
+#          args:
+#            key-resolver: "#{@ipKeyResolver}"
+#            redis-rate-limiter.replenishRate: 10
+#            redis-rate-limiter.burstCapacity: 20
 #        - name: RemoveRequestHeader
 #          args:
 #            name: Authorization
@@ -36,19 +36,19 @@ spring:
           jwk-set-uri: http://localhost:8081/.well-known/jwks.json
 
 
-  data:
-    redis:
-      username: default
-      password: ${REDIS_CLUSTER_PASSWORD}
-      cluster:
-        nodes:
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_1}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_2}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_3}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_4}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_5}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_6}
-        max-redirects: 3
+#  data:
+#    redis:
+#      username: default
+#      password: ${REDIS_CLUSTER_PASSWORD}
+#      cluster:
+#        nodes:
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_1}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_2}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_3}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_4}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_5}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_6}
+#        max-redirects: 3
   config:
     import: optional:file:.env[.properties]
 
