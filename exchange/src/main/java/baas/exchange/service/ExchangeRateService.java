@@ -17,12 +17,13 @@ import java.util.List;
 import com.fasterxml.jackson.core.type.TypeReference;
 import org.springframework.transaction.annotation.Transactional;
 
+
 @Service
 @RequiredArgsConstructor
 public class ExchangeRateService {
 
     private final EximClient eximClient;
-    private final ObjectMapper objectMapper = new ObjectMapper(); // 또는 생성자 주입으로 받기
+    private final ObjectMapper objectMapper;
     private final ExchangeRateRepository exchangeRateRepository;
 
     @Value("${exim.api.key}")

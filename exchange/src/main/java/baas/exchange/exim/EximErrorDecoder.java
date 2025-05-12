@@ -5,26 +5,29 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import feign.Response;
 import feign.codec.ErrorDecoder;
+import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.apache.commons.io.IOUtils;
 
+import java.io.IOException;
 import java.io.InputStream;
-
+@RequiredArgsConstructor
 public class EximErrorDecoder implements ErrorDecoder {
-    @Override
-    @SneakyThrows
-    public Exception decode(String methodKey, Response response) {
-        InputStream inputStream = response.body().asInputStream();
-        byte[] byteArray = IOUtils.toByteArray(inputStream);
-        String responseBody = new String(byteArray);
-        ObjectMapper objectMapper = new ObjectMapper();
-        JsonNode jsonNode = objectMapper.readTree(responseBody);
 
-        String error = jsonNode.get("error") == null ? null : jsonNode.get("error").asText();
-        String errorDescription =
-                jsonNode.get("error_description") == null
-                        ? null
-                        : jsonNode.get("error_description").asText();
-        throw new BaseRunTimeException(error, errorDescription);
+    private final ObjectMapper objectMapper;
+
+    @Override
+    public Exception decode(String methodKey, Response response) {
+        try (InputStream inputStream = response.body().asInputStream()) {
+            byte[] byteArray = IOUtils.toByteArray(inputStream);
+            String responseBody = new String(byteArray);
+            JsonNode jsonNode = objectMapper.readTree(responseBody);
+
+            String error = jsonNode.path("error").asText(null);
+            String errorDescription = jsonNode.path("error_description").asText(null);
+            throw new BaseRunTimeException(error, errorDescription);
+        } catch (IOException e) {
+            throw new BaseRunTimeException("EXIM_ERROR", "EXIM API ERROR");
+        }
     }
 }

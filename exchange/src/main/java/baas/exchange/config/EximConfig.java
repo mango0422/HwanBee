@@ -1,22 +1,27 @@
 package baas.exchange.config;
 
 import baas.exchange.exim.EximErrorDecoder;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import feign.codec.Encoder;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
-@Import({EximErrorDecoder.class})
+@Configuration
+@RequiredArgsConstructor
 public class EximConfig {
 
+    private final ObjectMapper objectMapper;
+
     @Bean
-    @ConditionalOnMissingBean(value = EximErrorDecoder.class)
     public EximErrorDecoder commonFeignErrorDecoder() {
-        return new EximErrorDecoder();
+        return new EximErrorDecoder(objectMapper);
     }
 
     @Bean
-    Encoder formEncoder() {
+    public Encoder formEncoder() {
         return new feign.form.FormEncoder();
     }
 }

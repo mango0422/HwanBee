@@ -1,3 +1,4 @@
+
 package baas.exchange.domain;
 import baas.exchange.dto.ExchangeRateResponse;
 import jakarta.persistence.Entity;
@@ -5,6 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import lombok.*;
+
+import java.math.BigDecimal;
 
 @Getter
 @Entity
@@ -17,48 +20,33 @@ public class ExchangeRate {
     private Long id;
 
     // 통화 코드 (ex. USD)
-    private String currencyCode;
+    private CurrencyCode currencyCode;
 
     // 통화명 (ex. 미국 달러)
     private String currencyName;
 
     // 송금 받을 때 (TTB: Telegraphic Transfer Buying)
-    private String buyRate;
-
-    // 송금 보낼 때 (TTS: Telegraphic Transfer Selling)
-    private String sellRate;
-
-    // 매매 기준율
-    private String baseRate;
-
-    // 장부 가격
-    private String bookRate;
-
-    // 연환가료율
-    private String yearlyRate;
-
-    // 10일 환가료율
-    private String tenDayRate;
-
-    // 서울 외국환중개 매매기준율
-    private String seoulBaseRate;
-
-    // 서울 외국환중개 장부가격
-    private String seoulBookRate;
-
+    private BigDecimal buyRate;
+    private BigDecimal sellRate;
+    private BigDecimal baseRate;
+    private BigDecimal bookRate;
+    private BigDecimal yearlyRate;
+    private BigDecimal tenDayRate;
+    private BigDecimal seoulBaseRate;
+    private BigDecimal seoulBookRate;
 
     @Builder(access = AccessLevel.PRIVATE)
     private ExchangeRate(
-            String currencyCode,
+            CurrencyCode currencyCode,
             String currencyName,
-            String buyRate,
-            String sellRate,
-            String baseRate,
-            String bookRate,
-            String yearlyRate,
-            String tenDayRate,
-            String seoulBaseRate,
-            String seoulBookRate
+            BigDecimal buyRate,
+            BigDecimal sellRate,
+            BigDecimal baseRate,
+            BigDecimal bookRate,
+            BigDecimal yearlyRate,
+            BigDecimal tenDayRate,
+            BigDecimal seoulBaseRate,
+            BigDecimal seoulBookRate
     ) {
         this.currencyCode = currencyCode;
         this.currencyName = currencyName;
@@ -72,18 +60,38 @@ public class ExchangeRate {
         this.seoulBookRate = seoulBookRate;
     }
 
-    public static ExchangeRate createExchangeRate(String currencyCode, String currencyName, String ttb, String tts, String dealBaseRate, String bookPrice, String yearlyRate, String tenDayRate, String seoulDealBaseRate, String seoulBookPrice) {
+    public static ExchangeRate createExchangeRate(
+            CurrencyCode currencyCode,
+            String currencyName,
+            String ttb,
+            String tts,
+            String dealBaseRate,
+            String bookPrice,
+            String yearlyRate,
+            String tenDayRate,
+            String seoulDealBaseRate,
+            String seoulBookPrice
+    ) {
         return ExchangeRate.builder()
                 .currencyCode(currencyCode)
                 .currencyName(currencyName)
-                .buyRate(ttb)
-                .sellRate(tts)
-                .baseRate(dealBaseRate)
-                .bookRate(bookPrice)
-                .yearlyRate(yearlyRate)
-                .tenDayRate(tenDayRate)
-                .seoulBaseRate(seoulDealBaseRate)
-                .seoulBookRate(seoulBookPrice)
+                .buyRate(parse(ttb))
+                .sellRate(parse(tts))
+                .baseRate(parse(dealBaseRate))
+                .bookRate(parse(bookPrice))
+                .yearlyRate(parse(yearlyRate))
+                .tenDayRate(parse(tenDayRate))
+                .seoulBaseRate(parse(seoulDealBaseRate))
+                .seoulBookRate(parse(seoulBookPrice))
                 .build();
+    }
+    private static BigDecimal parse(String str) {
+        if (str == null || str.isBlank()) return BigDecimal.ZERO;
+        try {
+            return new BigDecimal(str.replace(",", "").trim());
+        } catch (NumberFormatException e) {
+            // 필요시 로깅
+            return BigDecimal.ZERO;
+        }
     }
 }

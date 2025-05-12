@@ -1,13 +1,18 @@
 package baas.exchange.dto;
 
+import baas.exchange.config.CurrencyCodeDeserializer;
+import baas.exchange.domain.CurrencyCode;
 import baas.exchange.domain.ExchangeRate;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ExchangeRateResponse(
 
         @JsonProperty("cur_unit")
-        String currencyCode,
+        @JsonDeserialize(using = CurrencyCodeDeserializer.class)
+        CurrencyCode currencyCode,
 
         @JsonProperty("cur_nm")
         String currencyName,
@@ -52,3 +57,4 @@ public record ExchangeRateResponse(
                 );
         }
 }
+
