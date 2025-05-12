@@ -9,9 +9,9 @@ spring:
             key-resolver: "#{@ipKeyResolver}"
             redis-rate-limiter.replenishRate: 10
             redis-rate-limiter.burstCapacity: 20
-        - name: RemoveRequestHeader
-          args:
-            name: Authorization
+#        - name: RemoveRequestHeader
+#          args:
+#            name: Authorization
         - name: RemoveRequestHeader
           args:
             name: X-USER-ID
@@ -34,7 +34,7 @@ spring:
       resourceserver:
         jwt:
           jwk-set-uri: http://localhost:8081/.well-known/jwks.json
-          issuer-uri: http://localhost:8081/.well-known/openid-configuration
+
 
   data:
     redis:
@@ -67,19 +67,7 @@ server:
 
 logging:
   level:
-    root: INFO               # 기본 INFO
-    # ──────────────────────────────────────────────────────────────
-    # Redis 연결 시도/성공 로그만 DEBUG
-    io.lettuce.core.AbstractRedisClient: DEBUG
-
-    # 클러스터 토폴로지 조회 이벤트만 INFO
-    io.lettuce.core.cluster.RedisClusterClient: INFO
-
-    # 그 외 Lettuce 내부 로그(채널·프로토콜)는 WARN 이상
-    io.lettuce.core.RedisChannelHandler: WARN
-    io.lettuce.core.protocol: WARN
-
-    # Netty / Reactor Netty 은 WARN 이상
-    io.netty: WARN
-    reactor.netty: WARN
+    org.springframework.security: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty: DEBUG
 

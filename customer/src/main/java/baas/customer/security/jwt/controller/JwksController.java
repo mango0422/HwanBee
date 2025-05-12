@@ -4,6 +4,7 @@ package baas.customer.security.jwt.controller;
 import baas.customer.security.config.JwtConfig;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,10 +23,10 @@ public class JwksController {
     }
 
     @GetMapping("/.well-known/jwks.json")
-    public Map<String, Object> keys() {
+    public ResponseEntity<Map<String,Object>> keys() {
         RSAKey jwk = new RSAKey.Builder(publicKey)
                 .keyID(keyId)
                 .build();
-        return new JWKSet(jwk).toJSONObject();
+        return ResponseEntity.ok(new JWKSet(jwk).toJSONObject());
     }
 }
