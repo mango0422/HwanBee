@@ -1,0 +1,25 @@
+syntax = "proto3";
+option java_package = "baas.grpc.account.withdrawal";
+option java_multiple_files = true;
+
+service WithdrawService {
+  // 계정계 출금 RPC
+  rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
+}
+
+message WithdrawRequest {
+  string transaction_id     = 1;  // 트랜잭션 고유 식별자 (idempotency key)
+  string account_number     = 2;  // 출금 대상 계좌번호
+  int64  amount             = 3;  // 출금 금액 (단위: 원)
+  string currency           = 4;  // 통화 단위 (예: KRW, USD)
+  string request_datetime   = 5;  // 요청 시간 (ISO 8601 or epoch millis)
+  string purpose            = 6;  // 출금 사유 (예: 송금, 수수료 등)
+  string requester_system   = 7;  // 호출 시스템 식별자 (예: channel-service)
+}
+
+message WithdrawResponse {
+  bool   success            = 1;  // 성공 여부
+  string transaction_id     = 2;  // 트랜잭션 고유 ID (요청과 동일)
+  string result_message     = 3;  // 처리 결과 메시지
+  string processed_at       = 4;  // 처리 완료 시각 (ISO 8601 또는 epoch millis)
+}
