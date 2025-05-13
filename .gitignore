@@ -46,3 +46,5 @@ bin/
 testdb/
 test-user/
 test-account/
+.env
+**/.env

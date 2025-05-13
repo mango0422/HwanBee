@@ -27,14 +27,10 @@ subprojects {
     tasks.withType(Test).configureEach {
         useJUnitPlatform()
     }
-}
 
-project(':infra'){
-    bootJar {
-        enabled = false
-    }
-
-    jar {
-        enabled = true
+    dependencyManagement {
+        imports {
+            mavenBom "com.linecorp.armeria:armeria-bom:1.32.5"
+        }
     }
 }
