@@ -65,7 +65,3 @@ sourceSets {
         }
     }
 }
-
-tasks.named("processResources") {
-    dependsOn(tasks.named("generateProto"))
-}
