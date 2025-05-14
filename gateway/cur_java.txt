@@ -1,0 +1,612 @@
+﻿C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\GatewayApplication.java
+package baas.gateway;
+
+import jakarta.annotation.PostConstruct;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import reactor.core.publisher.Hooks;
+
+@SpringBootApplication
+public class GatewayApplication {
+    @PostConstruct
+    public void enableReactorDebug() {
+        Hooks.onOperatorDebug();
+    }
+
+    public static void main(String[] args) {
+        SpringApplication.run(GatewayApplication.class, args);
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\config\CorsGlobalConfig.java
+package baas.gateway.config;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.reactive.config.CorsRegistry;
+import org.springframework.web.reactive.config.WebFluxConfigurer;
+
+@Configuration
+public class CorsGlobalConfig {
+    private static final Logger log = LoggerFactory.getLogger(CorsGlobalConfig.class);
+
+    @Bean
+    public WebFluxConfigurer corsConfigurer() {
+        return new WebFluxConfigurer() {
+            @Override
+            public void addCorsMappings(CorsRegistry registry) {
+                registry.addMapping("/**")
+                        .allowedOriginPatterns("*")
+                        .allowedMethods("*")
+                        .allowedHeaders("*")
+                        .allowCredentials(true)
+                        .maxAge(3600);
+            }
+        };
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\config\RedisClusterClientConfig.java
+package baas.gateway.config;
+
+import io.lettuce.core.RedisURI;
+import io.lettuce.core.cluster.ClusterClientOptions;
+import io.lettuce.core.cluster.ClusterTopologyRefreshOptions;
+import io.lettuce.core.cluster.RedisClusterClient;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;            // ← 추가
+import org.springframework.data.redis.connection.RedisPassword;
+import org.springframework.data.redis.connection.RedisClusterConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.data.redis.connection.ReactiveRedisConnectionFactory;
+import org.springframework.util.StringUtils;
+
+import java.time.Duration;
+import java.util.List;
+
+@Configuration
+public class RedisClusterClientConfig {
+
+    private final RedisClusterProperties clusterProps;
+
+    @Value("${spring.data.redis.username:}")
+    private String username;
+
+    @Value("${spring.data.redis.password:}")
+    private String password;
+
+    public RedisClusterClientConfig(RedisClusterProperties clusterProps) {
+        this.clusterProps = clusterProps;
+    }
+
+    // --- 1) RequestRateLimiter 등에서 쓸 ReactiveRedisConnectionFactory
+    @Bean
+    @Primary  // ← 여기에 붙여서 이 빈을 기본으로 선택하게 만듭니다
+    public ReactiveRedisConnectionFactory reactiveRedisConnectionFactory() {
+        RedisClusterConfiguration config = new RedisClusterConfiguration(clusterProps.getNodes());
+        config.setMaxRedirects(clusterProps.getMaxRedirects());
+        if (StringUtils.hasText(username)) {
+            config.setUsername(username);
+        }
+        if (StringUtils.hasText(password)) {
+            config.setPassword(RedisPassword.of(password));
+        }
+        LettuceConnectionFactory factory = new LettuceConnectionFactory(config);
+        factory.afterPropertiesSet();
+        return factory;
+    }
+
+    // --- 2) 토폴로지 로깅용 RedisClusterClient
+    @Bean(destroyMethod = "shutdown")
+    public RedisClusterClient redisClusterClient() {
+        List<RedisURI> uris = clusterProps.getNodes().stream()
+                .map(addr -> {
+                    String[] p = addr.split(":");
+                    RedisURI.Builder b = RedisURI.Builder.redis(p[0], Integer.parseInt(p[1]));
+                    if (StringUtils.hasText(password)) {
+                        b.withPassword(password.toCharArray());
+                    }
+                    return b.build();
+                })
+                .toList();
+
+        RedisClusterClient client = RedisClusterClient.create(uris);
+        ClusterTopologyRefreshOptions refreshOptions = ClusterTopologyRefreshOptions.builder()
+                .enableAllAdaptiveRefreshTriggers()
+                .enablePeriodicRefresh(Duration.ofSeconds(60))
+                .build();
+        ClusterClientOptions clientOptions = ClusterClientOptions.builder()
+                .topologyRefreshOptions(refreshOptions)
+                .build();
+        client.setOptions(clientOptions);
+        return client;
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\config\RedisClusterProperties.java
+package baas.gateway.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+@Component
+@ConfigurationProperties(prefix = "spring.data.redis.cluster")
+public class RedisClusterProperties {
+
+    /**
+     * spring.data.redis.cluster.nodes
+     */
+    private List<String> nodes;
+
+    /**
+     * spring.data.redis.cluster.max-redirects
+     */
+    private Integer maxRedirects;
+
+    // getters / setters
+
+    public List<String> getNodes() {
+        return nodes;
+    }
+
+    public void setNodes(List<String> nodes) {
+        this.nodes = nodes;
+    }
+
+    public Integer getMaxRedirects() {
+        return maxRedirects;
+    }
+
+    public void setMaxRedirects(Integer maxRedirects) {
+        this.maxRedirects = maxRedirects;
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\error\ErrorResponse.java
+package baas.gateway.error;
+public record ErrorResponse(String timestamp, boolean success, String code, String reason) {}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\error\GlobalErrorWebExceptionHandler.java
+package baas.gateway.error;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.boot.web.reactive.error.ErrorWebExceptionHandler;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+import java.time.Instant;
+
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class GlobalErrorWebExceptionHandler implements ErrorWebExceptionHandler {
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    @Override
+    public Mono<Void> handle(ServerWebExchange exchange, Throwable ex) {
+        ErrorResponse body = new ErrorResponse(
+                Instant.now().toString(),
+                false,
+                "GLOBAL_500_1",
+                "서버 오류. 관리자에게 문의하세요."
+        );
+
+        byte[] bytes;
+        try {
+            bytes = mapper.writeValueAsBytes(body);
+        } catch (JsonProcessingException e) {
+            String fallback = String.format(
+                    "{\"timestamp\":\"%s\",\"success\":false,\"code\":\"GLOBAL_500_1\",\"reason\":\"Serialization error\"}",
+                    Instant.now());
+            bytes = fallback.getBytes();
+        }
+
+        exchange.getResponse().setStatusCode(HttpStatus.INTERNAL_SERVER_ERROR);
+        exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+        return exchange.getResponse()
+                .writeWith(Mono.just(exchange.getResponse()
+                        .bufferFactory().wrap(bytes)));
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\filter\RemoveUserIdResponseFilter.java
+package baas.gateway.filter;
+
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
+import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.core.Ordered;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+@Component
+public class RemoveUserIdResponseFilter implements GlobalFilter, Ordered {
+    @Override
+    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        return chain.filter(exchange).then(
+                Mono.fromRunnable(() -> exchange.getResponse().getHeaders().remove("X-USER-ID"))
+        );
+    }
+
+    @Override
+    public int getOrder() {
+        return Ordered.LOWEST_PRECEDENCE;
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\filter\ResponseWrapperFilter.java
+package baas.gateway.filter;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.WebFilter;
+import org.springframework.web.server.WebFilterChain;
+import reactor.core.publisher.Mono;
+
+@Component
+public class ResponseWrapperFilter implements WebFilter {
+
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    @Override
+    public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
+        var originalResponse = exchange.getResponse();
+        var bufferFactory = originalResponse.bufferFactory();
+
+        return chain.filter(exchange).then(Mono.defer(() -> {
+            var status = originalResponse.getStatusCode();
+            if (status != null && status.is2xxSuccessful()) {
+                SuccessResponse wrapper = new SuccessResponse("요청에 성공하였습니다.", null);
+                byte[] bytes;
+                try{
+                    bytes = mapper.writeValueAsBytes(wrapper);
+                } catch (JsonProcessingException e){
+                    bytes = ("{\"message\":\"Serialization error\",\"data\":null}").getBytes();
+                }
+                originalResponse.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+                DataBuffer buffer = bufferFactory.wrap(bytes);
+                return originalResponse.writeWith(Mono.just(buffer));
+            }
+            return Mono.empty();
+        }));
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\filter\SuccessResponse.java
+package baas.gateway.filter;
+
+record SuccessResponse(String message, Object data) {}
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\filter\UserIdHeaderInjectorFilter.java
+package baas.gateway.filter;
+
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
+import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.core.Ordered;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+@Component
+public class UserIdHeaderInjectorFilter implements GlobalFilter, Ordered {
+    @Override
+    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        return ReactiveSecurityContextHolder.getContext()
+                .map(SecurityContext::getAuthentication)
+                .cast(JwtAuthenticationToken.class)
+                .flatMap(jwtAuth -> {
+                    String userId = jwtAuth.getToken().getSubject();
+                    ServerHttpRequest modifiedRequest = exchange.getRequest().mutate()
+                            .header("X-USER-ID", userId)
+                            .build();
+                    return chain.filter(exchange.mutate().request(modifiedRequest).build());
+                })
+                .switchIfEmpty(chain.filter(exchange));
+    }
+
+    @Override
+    public int getOrder() {
+        return Ordered.LOWEST_PRECEDENCE - 1;
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\logging\ClusterRefreshLogger.java
+package baas.gateway.logging;
+
+import io.lettuce.core.cluster.event.ClusterTopologyChangedEvent;
+import io.lettuce.core.cluster.event.TopologyRefreshEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class ClusterRefreshLogger {
+
+    private static final Logger log = LoggerFactory.getLogger(ClusterRefreshLogger.class);
+
+    @EventListener
+    public void onTopologyChanged(ClusterTopologyChangedEvent event) {
+        log.debug(">>> Cluster topology changed!");
+        log.debug("    Before: {}", event.before());
+        log.debug("    After:  {}", event.after());
+    }
+
+    // Adaptive 갱신(예: MOVED 발생)
+    @EventListener
+    public void onRefreshInitiated(TopologyRefreshEvent event) {
+        log.debug(">>> Topology refresh initiated. Sources: {}", event.getTopologyRefreshSource());
+    }
+}
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\logging\RedisClusterTopologyLogger.java
+package baas.gateway.logging;
+
+import io.lettuce.core.cluster.RedisClusterClient;
+import io.lettuce.core.cluster.api.StatefulRedisClusterConnection;
+import io.lettuce.core.cluster.models.partitions.RedisClusterNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+import java.util.Collection;
+
+@Component
+public class RedisClusterTopologyLogger {
+
+    private static final Logger log = LoggerFactory.getLogger(RedisClusterTopologyLogger.class);
+    private final RedisClusterClient clusterClient;
+
+    public RedisClusterTopologyLogger(RedisClusterClient clusterClient) {
+        this.clusterClient = clusterClient;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void logClusterTopology() {
+        try (StatefulRedisClusterConnection<String, String> connection = clusterClient.connect()) {
+            Collection<RedisClusterNode> nodes = connection.getPartitions().getPartitions();
+            log.info("=== Redis Cluster Topology ===");
+            nodes.forEach(node -> {
+                String role = node.is(RedisClusterNode.NodeFlag.MASTER) ? "MASTER"
+                        : node.is(RedisClusterNode.NodeFlag.SLAVE)  ? "SLAVE"
+                        : "UNKNOWN";
+                log.info("NodeId: {}, Address: {}:{}, Role: {}, Flags: {}",
+                        node.getNodeId(),
+                        node.getUri().getHost(), node.getUri().getPort(),
+                        role,
+                        node.getFlags());
+            });
+        } catch (Exception e) {
+            log.error("Failed to fetch Redis cluster topology", e);
+        }
+    }
+}
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\resolver\IpKeyResolver.java
+package baas.gateway.resolver;
+
+import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+import java.util.Optional;
+
+@Component("ipKeyResolver")
+public class IpKeyResolver implements KeyResolver {
+    @Override
+    public Mono<String> resolve(ServerWebExchange exchange) {
+        return Mono.justOrEmpty(exchange.getRequest()
+                        .getHeaders()
+                        .getFirst("X-Forwarded-For"))
+                .switchIfEmpty(Mono.justOrEmpty(
+                        Optional.ofNullable(exchange.getRequest().getRemoteAddress())
+                                .map(addr -> addr.getAddress().getHostAddress())
+                ));
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\security\GatewaySecurityConfig.java
+package baas.gateway.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.web.server.SecurityWebFilterChain;
+
+@Configuration
+@EnableWebFluxSecurity
+public class GatewaySecurityConfig {
+
+    private final RestAuthenticationEntryPoint authEntryPoint;
+    private final RestAccessDeniedHandler accessDeniedHandler;
+
+    public GatewaySecurityConfig(RestAuthenticationEntryPoint authEntryPoint,
+                                 RestAccessDeniedHandler accessDeniedHandler) {
+        this.authEntryPoint = authEntryPoint;
+        this.accessDeniedHandler = accessDeniedHandler;
+    }
+
+    @Bean
+    @Order(0)
+    public SecurityWebFilterChain swaggerBypassChain(ServerHttpSecurity http) {
+        return http
+                .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                .authorizeExchange(ex -> ex
+                        .pathMatchers(
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**",
+                                "/login/**",
+                                "/oauth2/**"
+                        ).permitAll()
+                        .anyExchange().denyAll())
+                .build();
+    }
+
+    @Bean
+    @Order(1)
+    public SecurityWebFilterChain apiSecurityChain(ServerHttpSecurity http) {
+        return http
+                .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                .authorizeExchange(ex -> ex
+                        .pathMatchers("/api/**").authenticated()
+                        .anyExchange().permitAll())
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(authEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
+                .build();
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\security\RestAccessDeniedHandler.java
+package baas.gateway.security;
+
+import baas.gateway.error.ErrorResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.web.server.authorization.ServerAccessDeniedHandler;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+import java.time.Instant;
+
+@Component
+public class RestAccessDeniedHandler implements ServerAccessDeniedHandler {
+
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    @Override
+    public Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied) {
+        ErrorResponse body = new ErrorResponse(
+                Instant.now().toString(),
+                false,
+                "AUTH_403_1",
+                "권한이 없습니다."
+        );
+        byte[] bytes;
+        try{
+            bytes = mapper.writeValueAsBytes(body);
+        } catch (JsonProcessingException ex1){
+            bytes = ("{\"timestamp\":\""+Instant.now()+"\",\"success\":false,\"code\":\"AUTH_403_1\",\"reason\":\"권한이 없습니다.\"}").getBytes();
+        }
+
+        exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+        exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+        DataBuffer buffer = exchange.getResponse().bufferFactory().wrap(bytes);
+        return exchange.getResponse().writeWith(Mono.just(buffer));
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\security\RestAuthenticationEntryPoint.java
+package baas.gateway.security;
+
+import baas.gateway.error.ErrorResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.server.ServerAuthenticationEntryPoint;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+import java.time.Instant;
+
+@Component
+public class RestAuthenticationEntryPoint implements ServerAuthenticationEntryPoint {
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    @Override
+    public Mono<Void> commence(ServerWebExchange ex, AuthenticationException e) {
+        ex.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+        ex.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
+        ErrorResponse body = new ErrorResponse(
+                Instant.now().toString(),
+                false,
+                "AUTH_401_2",
+                "인증이 필요합니다."
+        );
+        byte[] b;
+        try {
+            b = mapper.writeValueAsBytes(body);
+        } catch (JsonProcessingException ex1){
+            b = ("{\"timestamp\":\""+Instant.now()+"\",\"success\":false,\"code\":\"AUTH_401_2\",\"reason\":\"Serialization error\"}").getBytes();
+        }
+        return ex.getResponse().writeWith(Mono.just(ex.getResponse().bufferFactory().wrap(b)));
+    }
+}
+
+
+C:\woori-workspace\final_project\HwanBee\gateway\src\main\java\baas\gateway\security\SecurityDebugConfig.java
+package baas.gateway.security;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.web.server.SecurityWebFilterChain;
+
+import java.util.List;
+
+@Configuration
+public class SecurityDebugConfig {
+    private static final Logger log = LoggerFactory.getLogger(SecurityDebugConfig.class);
+
+    @Bean
+    public ApplicationRunner printSecurityFilters(List<SecurityWebFilterChain> chains) {
+        return args -> {
+            log.debug("=== Spring Security WebFlux FilterChain ===");
+            for (SecurityWebFilterChain chain : chains) {
+                chain.getWebFilters()
+                        .doOnNext(f -> log.debug("  filter → {}", f.getClass().getName()))
+                        .subscribe();  // ← 구독을 해야 doOnNext가 실행됩니다
+            }
+        };
+    }
+}
+
+

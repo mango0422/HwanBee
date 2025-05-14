@@ -8,6 +8,10 @@ import lombok.Getter;
 
 @Getter
 public class SuccessResponse<T> {
+
+    @JsonProperty("status")
+    private int code;
+
     @JsonProperty("message")
     private String message;
 
@@ -16,16 +20,17 @@ public class SuccessResponse<T> {
     private T data;
 
     @Builder
-    private SuccessResponse(String message, T data) {
+    private SuccessResponse(int code, String message, T data) {
+        this.code = code;
         this.message = message;
         this.data = data;
     }
 
     public static <T> SuccessResponse<T> onSuccess(int code) {
-        return SuccessResponse.<T>builder().message("요청에 성공하였습니다.").data(null).build();
+        return SuccessResponse.<T>builder().code(code).message("요청에 성공하였습니다.").data(null).build();
     }
 
     public static <T> SuccessResponse<T> onSuccess(int code, T data) {
-        return SuccessResponse.<T>builder().message("요청에 성공하였습니다.").data(data).build();
+        return SuccessResponse.<T>builder().code(code).message("요청에 성공하였습니다.").data(data).build();
     }
 }
