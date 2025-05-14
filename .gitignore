@@ -46,5 +46,10 @@ bin/
 testdb/
 test-user/
 test-account/
+
 /customer/src/main/resources/keys/jwtRS256.key
 /customer/src/main/resources/keys/jwtRS256.key.pub
+
+.env
+**/.env
+
