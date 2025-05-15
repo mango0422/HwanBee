@@ -21,8 +21,16 @@ spring:
       port: ${SPRING_DATA_REDIS_PORT}
       password: ${SPRING_DATA_REDIS_PASSWORD}
 
+
+server:
+  port: 8081
+
+
+
 jwt:
-  secretKey:    ${JWT_SECRET_KEY}
+  key-id: rsa-key-1
+  private-key-path: ${PRIVATE_KEY_PATH}
+  public-key-path: ${PUBLIC_KEY_PATH}
   redirect-uri: ${JWT_REDIRECT_URI}
 
   access:

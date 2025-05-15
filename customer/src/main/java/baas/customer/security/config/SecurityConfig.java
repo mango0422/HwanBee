@@ -69,7 +69,8 @@ public class SecurityConfig {
                         ).anonymous() // 로그인되지 않은 사용자만 접근 가능
                         .requestMatchers(
                             "/api/customers/v1/join",
-                            "/api/customers/v1/auth"
+                            "/api/customers/v1/auth",
+                                "/.well-known/jwks.json"
                         ).permitAll() // 해당 요청은 모두 허용
 
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**",

@@ -4,14 +4,14 @@ spring:
   cloud:
     gateway:
       default-filters:
-        - name: RequestRateLimiter
-          args:
-            key-resolver: "#{@ipKeyResolver}"
-            redis-rate-limiter.replenishRate: 10
-            redis-rate-limiter.burstCapacity: 20
-        - name: RemoveRequestHeader
-          args:
-            name: Authorization
+#        - name: RequestRateLimiter
+#          args:
+#            key-resolver: "#{@ipKeyResolver}"
+#            redis-rate-limiter.replenishRate: 10
+#            redis-rate-limiter.burstCapacity: 20
+#        - name: RemoveRequestHeader
+#          args:
+#            name: Authorization
         - name: RemoveRequestHeader
           args:
             name: X-USER-ID
@@ -25,30 +25,30 @@ spring:
           args:
             name: X-USER-ROLE
       routes:
-        - id: user-api
+        - id: customer-service
           uri: http://localhost:8081
           predicates:
-            - Path=/api/user/**
+            - Path=/api/customers/**
   security:
     oauth2:
       resourceserver:
         jwt:
           jwk-set-uri: http://localhost:8081/.well-known/jwks.json
-          issuer-uri: http://localhost:8081/.well-known/openid-configuration
 
-  data:
-    redis:
-      username: default
-      password: ${REDIS_CLUSTER_PASSWORD}
-      cluster:
-        nodes:
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_1}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_2}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_3}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_4}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_5}
-          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_6}
-        max-redirects: 3
+
+#  data:
+#    redis:
+#      username: default
+#      password: ${REDIS_CLUSTER_PASSWORD}
+#      cluster:
+#        nodes:
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_1}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_2}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_3}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_4}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_5}
+#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_6}
+#        max-redirects: 3
   config:
     import: optional:file:.env[.properties]
 
@@ -67,33 +67,7 @@ server:
 
 logging:
   level:
-    root: INFO               # 기본 INFO
-    # ──────────────────────────────────────────────────────────────
-    # Redis 연결 시도/성공 로그만 DEBUG
-    io.lettuce.core.AbstractRedisClient: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty: DEBUG
 
-    # 클러스터 토폴로지 조회 이벤트만 INFO
-    io.lettuce.core.cluster.RedisClusterClient: INFO
-
-    # 그 외 Lettuce 내부 로그(채널·프로토콜)는 WARN 이상
-    io.lettuce.core.RedisChannelHandler: WARN
-    io.lettuce.core.protocol: WARN
-
-    # Netty / Reactor Netty 은 WARN 이상
-    io.netty: WARN
-    reactor.netty: WARN
-
-management:
-  metrics:
-    export:
-      datadog:
-        api-key: ${DATADOG_API_KEY}
-        host-tag: ${HOSTNAME}
-        uri: https://api.datadoghq.com
-  tracing:
-    sampling:
-      probability: 0.1
-  endpoints:
-    web:
-      exposure:
-        include: health,metrics,prometheus
