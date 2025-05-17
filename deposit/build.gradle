@@ -1,9 +1,36 @@
+ext {
+    grpcVersion = '1.70.0'
+    armeriaVersion = '1.32.5'
+    prometheusClientVersion = '0.16.0'
+}
+
 dependencies {
-    implementation project(':infra')
-    implementation project(':proto-interface')
-    implementation 'com.linecorp.armeria:armeria-grpc'
-    implementation 'com.linecorp.armeria:armeria-spring-boot3-starter'
-    testImplementation 'com.linecorp.armeria:armeria-junit5'
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // 내부 모듈 의존성
+    implementation project(':infra')          // 인프라 계층 모듈 (데이터베이스, 메시징 등)
+    implementation project(':proto-interface') // gRPC 프로토콜 버퍼 인터페이스
+    implementation project(':common')         // 공통 유틸리티 모듈
+
+    // Armeria & gRPC 관련 의존성
+    // Armeria Core + gRPC + Spring Integration
+    implementation "com.linecorp.armeria:armeria-spring-boot3-starter:${armeriaVersion}"
+    implementation "com.linecorp.armeria:armeria-grpc:${armeriaVersion}"
+    implementation "com.linecorp.armeria:armeria-logback:${armeriaVersion}" // optional
+
+
+    // Prometheus Java Client
+    implementation "io.prometheus:simpleclient:${prometheusClientVersion}"
+    implementation "io.prometheus:simpleclient_hotspot:${prometheusClientVersion}"
+    implementation "io.prometheus:simpleclient_common:${prometheusClientVersion}"
+
+
+    // 데이터베이스
+    implementation 'com.mysql:mysql-connector-j:8.1.0'
+
+    // 테스트 관련 의존성
+    testImplementation 'com.linecorp.armeria:armeria-junit5'          // Armeria 테스트 지원
+    testImplementation 'org.springframework.boot:spring-boot-starter-test' // Spring Boot 테스트 도구
+
+    // Lombok 관련 의존성
+    compileOnly 'org.projectlombok:lombok:1.18.24'                   // 코드 생성 어노테이션 제공
+    annotationProcessor 'org.projectlombok:lombok:1.18.24'           // 어노테이션 프로세서
 }
