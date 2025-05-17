@@ -1,6 +1,8 @@
 package baas.deposit.service;
 
 
+import static baas.deposit.entity.CurrencyCode.*;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -10,7 +12,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
-
+import baas.deposit.entity.CurrencyCode;
 import baas.deposit.entity.Deposit;
 
 import baas.deposit.entity.DepositStatus;
@@ -47,7 +49,7 @@ public class DepositService {
 			.depositId(depositId)
 			.accountNumber(accountNumber)
 			.amount(BigDecimal.valueOf(amount))
-			.currency(currency)
+			.currencyCode(fromCode(currency))
 			.status(DepositStatus.PENDING)
 			.requestDatetime(requestTime)
 			.purpose(purpose)
