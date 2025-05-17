@@ -2,9 +2,7 @@ package baas.deposit.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
-import baas.common.domain.BaseTimeEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -51,8 +49,9 @@ public class Deposit extends BaseTimeEntity {
 	 * 통화 단위 (예: KRW, USD)
 	 * Proto의 currency와 매핑
 	 */
-	@Column(name = "currency", length = 3, nullable = false)
-	private String currency;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "currency_code", nullable = false, length = 3)
+	private CurrencyCode currencyCode;
 
 	/**
 	 * 입금 처리 상태
@@ -104,19 +103,18 @@ public class Deposit extends BaseTimeEntity {
 		String depositId,
 		String accountNumber,
 		BigDecimal amount,
-		String currency,
+		CurrencyCode currencyCode,
 		DepositStatus status,
 		String parentTransactionId,
 		String fromAccountNumber,
 		String purpose,
 		String requesterSystem,
 		String errorMessage,
-		LocalDateTime requestDatetime,
-		LocalDateTime processedAt) {
+		LocalDateTime requestDatetime) {
 		this.depositId = depositId;
 		this.accountNumber = accountNumber;
 		this.amount = amount;
-		this.currency = currency;
+		this.currencyCode = currencyCode;
 		this.status = status;
 		this.parentTransactionId = parentTransactionId;
 		this.fromAccountNumber = fromAccountNumber;
