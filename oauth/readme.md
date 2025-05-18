@@ -1,192 +1,170 @@
-## AuthServerApplication.java
+# 개발자 가이드 (dev.md)
 
-**위치**: `baas/auth/AuthServerApplication.java`
-
-* **역할**: Spring Boot 애플리케이션의 진입점
-* **주요 내용**:
-
-  * `@SpringBootApplication` 어노테이션으로 설정, 컴포넌트 스캔 및 자동 설정 활성화
-  * `main` 메서드에서 `SpringApplication.run()` 호출로 애플리케이션 기동
+Spring Security 6.4.3, Spring Authorization Server 1.4.3, Spring Boot 3.4.5 환경에서 OAuth2 인증 서버를 운영·개발하기 위한 권장 설정 및 코드 수정 지침을 정리했습니다.
 
 ---
 
-## AuditConfig.java
+## 1. 프로젝트 설정 (build.gradle)
 
-**위치**: `baas/auth/config/AuditConfig.java`
+* **Spring Boot 플러그인 버전**: `3.4.5`
+* **Dependency Management**: `io.spring.dependency-management:1.1.7`
+* **의존성**:
 
-* **역할**: JPA 감사를 활성화
-* **주요 내용**:
-
-  * `@EnableJpaAuditing`으로 `@CreatedDate`, `@LastModifiedDate` 애노테이션 처리
-
----
-
-## AuthorizationServerConfig.java
-
-**위치**: `baas/auth/config/AuthorizationServerConfig.java`
-
-* **역할**: OAuth2 클라이언트 등록 및 토큰 정책 설정
-* **주요 내용**:
-
-  * `RegisteredClientRepository` 빈 정의
-  * `moamoa-client` 등록:
-
-    * Grant Type: Authorization Code, Refresh Token
-    * Redirect URI: `http://localhost:8080/login/oauth2/code/moamoa`
-    * 스코프: `read`, `write`
-    * 토큰 만료 시간 설정 (Access: 10분, Refresh: 30일)
-    * Refresh Token 회전 활성화 (`reuseRefreshTokens=false`)
-  * PKCE 강제 설정(`requireProofKey`)은 테스트 환경 편의를 위해 주석 처리됨
+  ```groovy
+  implementation 'org.springframework.boot:spring-boot-starter-oauth2-authorization-server'
+  implementation 'org.springframework.boot:spring-boot-starter-security'
+  implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+  implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+  implementation 'org.springframework.session:spring-session-data-redis'
+  implementation 'com.nimbusds:nimbus-jose-jwt'
+  ```
+* **테스트**: Testcontainers(mysql:8.0.33, junit-jupiter:1.21.0), SpringBootTest
 
 ---
 
-## AuthServerSecurityConfig.java
+## 2. `AuthServerApplication.java`
 
-**위치**: `baas/auth/config/AuthServerSecurityConfig.java`
-
-* **역할**: 보안 필터 체인 구성
-* **주요 내용**:
-
-  1. **Authorization Server 체인** (`/oauth2/**`)
-
-     * `OAuth2AuthorizationServerConfigurer`를 적용하여 OAuth2 엔드포인트 보호
-     * CSRF 검사 제외, 로그인 EntryPoint 설정
-  2. **기본 보안 체인**
-
-     * `/api/users`, 정적 리소스, 로그인 페이지는 인증 없이 접근 허용
-     * CSRF 비활성화 (`csrf(AbstractHttpConfigurer::disable)`)
-     * 폼 로그인 설정
-
-3. `AuthorizationServerSettings` 빈:
-
-   * `issuer` URL 설정 (`http://localhost:9000`)
+* **변경 없음**: `@SpringBootApplication` 로 자동 구성 사용
+* **추가 고려**: `@EnableConfigurationProperties` 로 커스텀 프로퍼티 바인딩 클래스 등록 가능
 
 ---
 
-## JwkConfig.java
+## 3. `AuditConfig.java`
 
-**위치**: `baas/auth/config/JwkConfig.java`
-
-* **역할**: JWKSource 빈 생성 (JWT 서명·검증용 키 제공)
-* **주요 내용**:
-
-  * **테스트용 RSA 키 생성**
-
-    * `KeyPairGenerator`로 2048 비트 RSA 키페어 생성
-    * `RSAKey` 객체로 래핑하여 JWK Set에 추가
-  * (주석 처리된 프로덕션용 PEM 로드 코드 포함)
-  * `@Bean`으로 `JWKSource<SecurityContext>` 반환
+* **변경 없음**: 그대로 유지
+* **참고**: JPA Auditing 활성화로 `@CreatedDate`·`@LastModifiedDate` 동작 보장
 
 ---
 
-## SecurityBeansConfig.java
+## 4. `AuthorizationServerConfig.java`
 
-**위치**: `baas/auth/config/SecurityBeansConfig.java`
+* **RegisteredClient 설정**:
 
-* **역할**: Security 관련 빈 정의
-* **주요 내용**:
+  * 필수 Grant Types: `AuthorizationGrantType.AUTHORIZATION_CODE`, `AuthorizationGrantType.REFRESH_TOKEN`
+  * **PKCE**: 운영 환경에서는 `requireProofKey(true)` **활성화** 권장
+  * **redirectUri**: Client 등록 시 사용되는 값과 1:1 일치해야 함
+  * **TokenSettings**:
 
-  * `PasswordEncoder` 빈 정의 (`BCryptPasswordEncoder`)
+    * `accessTokenTimeToLive(Duration.ofMinutes(10))`
+    * `refreshTokenTimeToLive(Duration.ofDays(30))`
+    * `reuseRefreshTokens(false)` (회전 활성화)
 
----
+* **JdbcRegisteredClientRepository**:
 
-## UserDetailsConfig.java
-
-**위치**: `baas/auth/config/UserDetailsConfig.java`
-
-* **역할**: Spring Security 사용자 조회 서비스 설정
-* **주요 내용**:
-
-  * `UserDetailsService` 빈 정의
-  * DB 조회(`UserRepository.findByUsername`) 후, Spring Security `User` 객체 생성
-  * `roles` 를 `SimpleGrantedAuthority` 리스트로 변환
+  * 프로덕션에서는 인메모리 대신 JDBC 저장소 사용 예시 추가
 
 ---
 
-## CallbackController.java
+## 5. `AuthServerSecurityConfig.java`
 
-**위치**: `baas/auth/controller/CallbackController.java`
+* **SecurityFilterChain** 구성:
 
-* **역할**: 개발 편의를 위한 인가 코드 수신 엔드포인트
-* **주요 내용**:
+  1. **Authorization Server**: `@Order(1)`
 
-  * `/callback` GET 매핑
-  * `code`, `state` 파라미터를 받아 브라우저에 표시
+     ```java
+     OAuth2AuthorizationServerConfigurer<HttpSecurity> authorizationServerConfigurer =
+         new OAuth2AuthorizationServerConfigurer<>();
+     RequestMatcher endpoints = authorizationServerConfigurer.getEndpointsMatcher();
 
----
+     http
+       .securityMatcher(endpoints)
+       .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+       .csrf(csrf -> csrf.ignoringRequestMatchers(endpoints))
+       .exceptionHandling(ex -> ex.authenticationEntryPoint(
+            new LoginUrlAuthenticationEntryPoint("/login")))
+       .apply(authorizationServerConfigurer);
+     ```
+  2. **Resource & API Server**: `@Order(2)`
 
-## UserController.java
+     ```java
+     http
+       .securityMatcher("/api/**")
+       .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+       .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
+     ```
+  3. **Form Login & Public**: `@Order(3)`
 
-**위치**: `baas/auth/controller/UserController.java`
+     ```java
+     http
+       .authorizeHttpRequests(auth -> auth
+           .requestMatchers("/assets/**", "/login", "/error", "/callback").permitAll()
+           .anyRequest().authenticated()
+       )
+       .csrf(AbstractHttpConfigurer::disable)
+       .formLogin(Customizer.withDefaults());
+     ```
+* **AuthorizationServerSettings**:
 
-* **역할**: 사용자 관리 REST API
-* **주요 내용**:
-
-  * `POST /api/users`: 회원가입 요청 처리 (`UserCreateRequest` → `UserResponse`)
-  * `GET /api/users/{username}`: 사용자 정보 조회
-
----
-
-## DTO (UserCreateRequest, UserResponse)
-
-**위치**: `baas/auth/dto/UserCreateRequest.java`, `UserResponse.java`
-
-* **UserCreateRequest**
-
-  * `record` 타입
-  * 유효성 검증 애노테이션(`@NotBlank`, `@Size`, `@Email`)
-* **UserResponse**
-
-  * `record` 타입
-  * `id`, `username`, `email`, `fullName`, `roles`, `enabled`, `createdAt`, `updatedAt`
-
----
-
-## Entity (User, Role, RolesConverter)
-
-**위치**: `baas/auth/entity/User.java`, `Role.java`, `RolesConverter.java`
-
-* **User**
-
-  * JPA 엔티티: `users` 테이블 매핑
-  * 필드: `id`, `username`, `password`, `email`, `fullName`, `roles`, `enabled`, `createdAt`, `updatedAt`
-  * Lombok: `@Getter`, `@Builder`, 기본 생성자 등
-  * JPA Auditing: `@CreatedDate`, `@LastModifiedDate`
-  * `@Builder.Default` 로 `enabled=true`
-* **Role**
-
-  * `enum` 타입: `ROLE_USER`, `ROLE_ADMIN`, `ROLE_MANAGER`
-* **RolesConverter**
-
-  * JPA `AttributeConverter` 구현
-  * `Set<Role>` ↔ CSV 문자열 변환
+  ```java
+  @Bean
+  public AuthorizationServerSettings authorizationServerSettings() {
+      return AuthorizationServerSettings.builder()
+          .issuer("http://localhost:9000")
+          .build();
+  }
+  ```
 
 ---
 
-## Repository (UserRepository)
+## 6. `JwkConfig.java`
 
-**위치**: `baas/auth/repository/UserRepository.java`
-
-* **역할**: `User` 엔티티 CRUD
-* **주요 내용**:
-
-  * `JpaRepository<User, Long>` 상속
-  * `findByUsername(String)` 메서드 정의
+* **운영 vs. 개발 분리**: `@Profile` 활용
+* **프로덕션**: PEM 파일 로드
+* **개발/테스트**: 코드 내 자동 키 생성 (RSA 2048 또는 Ed25519)
+* **JWKSet URI**: 기본 `/oauth2/jwks` 엔드포인트 제공
 
 ---
 
-## Service (UserService)
+## 7. `SecurityBeansConfig.java`
 
-**위치**: `baas/auth/service/UserService.java`
+* **PasswordEncoder**: `BCryptPasswordEncoder` 사용
+* **추가 가능**: `OAuth2TokenCustomizer<JwtEncodingContext>` 빈 정의하여 토큰 클레임 커스터마이즈
 
-* **역할**: 비즈니스 로직
-* **주요 내용**:
+---
 
-  * `createUser(UserCreateRequest)`
+## 8. `UserDetailsConfig.java`
 
-    * 비밀번호 암호화(`passwordEncoder.encode`)
-    * 기본 권한(`ROLE_USER`) 설정
-    * 저장 후 `UserResponse` 반환
-  * `getByUsername(String)`
+* **UserDetailsService**: JPA 기반 `UserRepository` 사용
+* **권장**: `DaoAuthenticationProvider` 빈 명시적 등록(스프링 부트 자동 등록 시 필요한 경우)
 
-    * 사용자 조회 후 `UserResponse` 반환
+---
+
+## 9. `CallbackController.java`
+
+* 개발 편의용, 운영 환경에서는 제거 또는 `@Profile("dev")` 적용
+
+---
+
+## 10. `UserController.java` / `UserService.java`
+
+* **회원가입** API: `/api/users` (`permitAll` 경로)
+* **검증**: DTO 유효성 검사 (`@Valid`)
+* **비밀번호**: `PasswordEncoder`로 암호화 후 저장
+* **추가**: `ExceptionHandler`로 `UsernameNotFoundException` 등 커스텀 에러 응답
+
+---
+
+## 11. CORS 및 HTTPS 설정
+
+* **CORS**: 외부 클라이언트를 위해 `CorsConfigurationSource` 빈 추가
+* **HTTPS**: 운영 환경에 TLS 적용, `server.ssl` 설정
+
+---
+
+## 12. 모니터링 & 로깅
+
+* Spring Security 로그: `logging.level.org.springframework.security=DEBUG`
+* OAuth2 이벤트: `OAuth2AuthorizationSuccessEvent`, `OAuth2AuthorizationFailureEvent` 리스너 등록
+
+---
+
+## 13. 배포 시 고려사항
+
+* **키 관리**: Vault, KMS 연동
+* **ClientSecret 보호**: Hashing 또는 Vault 참조
+* **Rate Limiting**: `Bucket4j` 또는 API Gateway 적용
+* **Introspection & Revocation**: 필요한 엔드포인트 활성화
+
+---
+
+*이 문서는 OAuth2 인증 서버 개발 및 운영을 위한 가이드로, 실제 서비스 요건에 맞춰 추가 보안·성능 튜닝이 필요합니다.*
