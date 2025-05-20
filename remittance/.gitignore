@@ -41,11 +41,12 @@ bin/
 ### Mac OS ###
 .DS_Store
 .idea/
+*.txt
+.env
+
 
 ### test-purpose ###
 testdb/
 test-user/
 test-account/
 log/
-*.yaml
-*.txt
