@@ -9,7 +9,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 @Configuration
 public class RemittanceKafkaBridgeConfig {
 
-    @Bean
+    @Bean(name = "genericEventPublisher")
     public <T> EventPublisher<T> eventPublisher(KafkaTemplate<String, T> kafkaTemplate) {
         return (topic, message) -> kafkaTemplate.send(topic, message)
                 .whenComplete((result, ex) -> {
