@@ -1,5 +1,6 @@
 package baas.common.response;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,8 @@ import static baas.common.consts.HwanBeeConsts.SwaggerPatterns;
 @RestControllerAdvice
 public class ResponseAdviser implements ResponseBodyAdvice<Object> {
 
+    private static final String JWKS_PATH = "/.well-known/jwks.json";
+
     @Override
     public boolean supports(
             MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
@@ -29,26 +32,31 @@ public class ResponseAdviser implements ResponseBodyAdvice<Object> {
             Object body,
             MethodParameter returnType,
             MediaType selectedContentType,
-            Class selectedConverterType,
-            ServerHttpRequest request,
-            ServerHttpResponse response) {
-        HttpServletResponse servletResponse =
-                ((ServletServerHttpResponse) response).getServletResponse();
+            Class<? extends HttpMessageConverter<?>> selectedConverterType,
+            org.springframework.http.server.ServerHttpRequest request,
+            org.springframework.http.server.ServerHttpResponse response) {
 
-        ContentCachingRequestWrapper servletRequest =
-                new ContentCachingRequestWrapper(
-                        ((ServletServerHttpRequest) request).getServletRequest());
+        HttpServletRequest servletRequest  = ((ServletServerHttpRequest) request).getServletRequest();
+        HttpServletResponse servletResponse = ((ServletServerHttpResponse) response).getServletResponse();
+
+        ContentCachingRequestWrapper wrapped = new ContentCachingRequestWrapper(servletRequest);
+
+        String url = wrapped.getRequestURI();
 
         for (String swaggerPattern : SwaggerPatterns) {
-            if (servletRequest.getRequestURL().toString().contains(swaggerPattern)) return body;
+            if (url.contains(swaggerPattern)) {
+                return body;
+            }
+        }
+
+        if (url.equals(JWKS_PATH)) {
+            return body;
         }
 
         int status = servletResponse.getStatus();
-        HttpStatus resolve = HttpStatus.resolve(servletResponse.getStatus());
-
-        if (resolve == null) return body;
-
-        if (resolve.is2xxSuccessful()) return SuccessResponse.onSuccess(status, body);
+        if (status >= 200 && status < 300) {
+            return SuccessResponse.onSuccess(status, body);
+        }
 
         return body;
     }

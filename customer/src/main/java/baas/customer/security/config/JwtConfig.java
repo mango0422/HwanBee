@@ -5,11 +5,22 @@ import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.security.KeyFactory;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
+
 @Configuration
 @Getter
 public class JwtConfig {
 
-    private final String secretKey;
+    private final String keyId;
+    private final RSAPrivateKey privateKey;
+    private final RSAPublicKey publicKey;
     private final int accessTokenExpirationPeriod;
     private final int refreshTokenExpirationPeriod;
     private final String accessTokenName;
@@ -24,26 +35,45 @@ public class JwtConfig {
 
 
     public JwtConfig(
-            @Value("${jwt.secretKey}") String secretKey,
+            @Value("${jwt.key-id}")            String keyId,
+            @Value("${jwt.private-key-path}") String privateKeyPath,
+            @Value("${jwt.public-key-path}")  String publicKeyPath,
             @Value("${jwt.access.expiration}") int accessTokenExpirationPeriod,
             @Value("${jwt.refresh.expiration}") int refreshTokenExpirationPeriod,
             @Value("${jwt.access.cookie}") String accessTokenName,
             @Value("${jwt.refresh.cookie}") String refreshTokenName,
             @Value("${jwt.redirect-uri}") String frontendUrl
-    ) {
-        this.secretKey = secretKey;
+    ) throws Exception {
+        this.keyId      = keyId;
+        this.privateKey = loadPrivateKey(privateKeyPath);
+        this.publicKey  = loadPublicKey(publicKeyPath);
         this.accessTokenExpirationPeriod = accessTokenExpirationPeriod;
         this.refreshTokenExpirationPeriod = refreshTokenExpirationPeriod;
         this.accessTokenName = accessTokenName;
         this.refreshTokenName = refreshTokenName;
         this.frontendUrl = frontendUrl;
-        this.algorithm = initializeAlgorithm(secretKey);
+        this.algorithm  = Algorithm.RSA256(publicKey, privateKey);
     }
 
-    private Algorithm initializeAlgorithm(String secretKey) {
-        if (secretKey == null || secretKey.trim().isEmpty()) {
-            throw new IllegalArgumentException("Secret key must not be null or empty");
-        }
-        return Algorithm.HMAC512(secretKey);
+    private RSAPrivateKey loadPrivateKey(String path) throws Exception {
+        String pem = new String(Files.readAllBytes(Paths.get(path)))
+                .replace("-----BEGIN PRIVATE KEY-----", "")
+                .replace("-----END PRIVATE KEY-----", "")
+                .replaceAll("\\s", "");
+        byte[] der = Base64.getDecoder().decode(pem);
+        PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(der);
+        KeyFactory kf = KeyFactory.getInstance("RSA");
+        return (RSAPrivateKey) kf.generatePrivate(spec);
+    }
+
+    private RSAPublicKey loadPublicKey(String path) throws Exception {
+        String pem = new String(Files.readAllBytes(Paths.get(path)))
+                .replace("-----BEGIN PUBLIC KEY-----", "")
+                .replace("-----END PUBLIC KEY-----", "")
+                .replaceAll("\\s", "");
+        byte[] der = Base64.getDecoder().decode(pem);
+        X509EncodedKeySpec spec = new X509EncodedKeySpec(der);
+        KeyFactory kf = KeyFactory.getInstance("RSA");
+        return (RSAPublicKey) kf.generatePublic(spec);
     }
 }

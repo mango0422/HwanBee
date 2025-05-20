@@ -22,6 +22,7 @@ public class JwtTokenProvider {
     public String generateAccessToken(String email, Long userId) {
         Instant now = Instant.now();
         return JWT.create()
+                .withKeyId(jwtConfig.getKeyId())
                 .withSubject(ACCESS_TOKEN_SUBJECT)
                 .withExpiresAt(Date.from(now.plus(jwtConfig.getAccessTokenExpirationPeriod(), SECONDS)))
                 .withClaim("email", email)
@@ -32,6 +33,7 @@ public class JwtTokenProvider {
     public String generateRefreshToken() {
         Instant now = Instant.now();
         return JWT.create()
+                .withKeyId(jwtConfig.getKeyId())
                 .withSubject(REFRESH_TOKEN_SUBJECT)
                 .withJWTId(UUID.randomUUID().toString())
                 .withExpiresAt(Date.from(now.plus(jwtConfig.getRefreshTokenExpirationPeriod(), SECONDS)))
@@ -40,6 +42,7 @@ public class JwtTokenProvider {
 
     public DecodedJWT validateToken(String token) {
         return JWT.require(jwtConfig.getAlgorithm())
+
                 .build()
                 .verify(token);
     }
