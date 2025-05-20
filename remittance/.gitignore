@@ -46,3 +46,6 @@ bin/
 testdb/
 test-user/
 test-account/
+log/
+*.yaml
+*.txt
