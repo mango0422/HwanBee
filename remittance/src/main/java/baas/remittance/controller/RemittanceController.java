@@ -24,7 +24,7 @@ public class RemittanceController {
         this.remittanceService = remittanceService;
     }
 
-    @PostMapping("/request")
+    @PostMapping
     public ResponseEntity<SuccessResponse<RemittanceResponseDto>> createRemittance(
             @RequestBody RemittanceRequestDto request) {
         RemittanceTransaction tx = remittanceService.createTransaction(request);
