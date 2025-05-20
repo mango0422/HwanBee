@@ -9,7 +9,7 @@ public enum RemittanceStatus {
     DEPOSITED("DEPOSITED"),
     SUCCESS("SUCCESS"),
     FAILED("FAILED"),
-    COMPENSATED("COMPENSATED"),;
+    COMPENSATED("COMPENSATED");
 
     private final String status;
 

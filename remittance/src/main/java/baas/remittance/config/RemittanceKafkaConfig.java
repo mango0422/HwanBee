@@ -5,7 +5,7 @@ import baas.remittance.dto.RemittanceLog;
 import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.core.KafkaTemplate;
 
-//@Configuration
+@Configuration
 public class RemittanceKafkaConfig {
 
     /**
