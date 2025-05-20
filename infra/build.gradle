@@ -4,14 +4,11 @@ plugins {
 
 dependencies {
     // 핵심 인프라
-    api 'org.springframework.boot:spring-boot-starter-data-redis'
-    api 'org.springframework.kafka:spring-kafka'
-
-    // 테스트용
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.springframework.kafka:spring-kafka-test' // Embedded Kafka 테스트용
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
+    compileOnly 'org.springframework.boot:spring-boot-starter-data-redis'
+    runtimeOnly 'org.springframework.boot:spring-boot-starter-data-redis'
+    compileOnly 'org.springframework.kafka:spring-kafka'
+    runtimeOnly 'org.springframework.kafka:spring-kafka'
+    annotationProcessor "org.springframework.boot:spring-boot-configuration-processor"
 }
 
 bootJar {
