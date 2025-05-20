@@ -48,3 +48,6 @@ test-user/
 test-account/
 .env
 **/.env
+log/
+*.txt
+**/*.txt
