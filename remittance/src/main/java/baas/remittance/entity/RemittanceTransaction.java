@@ -6,6 +6,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+
 import org.hibernate.validator.constraints.UUID;
 
 @Entity
@@ -26,7 +29,7 @@ public class RemittanceTransaction extends BaseTimeEntity {
     private String toAccountNumber;
 
     @Column(nullable = false)
-    private Long amount;
+    private BigDecimal amount;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -34,7 +37,7 @@ public class RemittanceTransaction extends BaseTimeEntity {
     private RemittanceStatus status = RemittanceStatus.PENDING;
 
     @Column(nullable = false)
-    private String authType;
+    private AuthType authType;
 
     @Column(nullable = false)
     private boolean authVerified;
@@ -46,7 +49,7 @@ public class RemittanceTransaction extends BaseTimeEntity {
     private String errorMessage;
 
     @Column(nullable = false)
-    private String currency;
+    private Currency currency;
 
     @Column(nullable = false)
     private String description;
