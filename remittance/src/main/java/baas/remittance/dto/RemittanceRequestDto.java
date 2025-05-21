@@ -2,12 +2,14 @@ package baas.remittance.dto;
 
 import lombok.Builder;
 
+import java.math.BigDecimal;
+
 @Builder
 public record RemittanceRequestDto(
         String transactionId,
         String fromAccountNumber,
         String toAccountNumber,
-        Long amount,
+        BigDecimal amount,
         String currency,
         String description,
         String authType,
