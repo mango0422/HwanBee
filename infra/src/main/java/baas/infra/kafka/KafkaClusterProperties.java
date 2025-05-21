@@ -14,19 +14,38 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * `infra.kafka` 접두사로 시작하는 Kafka 클러스터 관련 속성들을 바인딩하는 클래스.
+ * Spring Boot의 `@ConfigurationProperties`를 사용하여 YAML 또는 Properties 파일에서
+ * Kafka 설정 값을 자동으로 주입받습니다.
+ */
 @Component
 @ConfigurationProperties(prefix = "infra.kafka")
 public class KafkaClusterProperties {
 
+    /** Kafka 브로커 서버 목록 (예: "localhost:9092") */
     private List<String> bootstrapServers = List.of("localhost:9092");
+    /** 프로듀서에 대한 `acks` 설정. "all"은 모든 ISR이 메시지를 받았음을 보장합니다. */
     private String acks                   = "all";
+    /** 프로듀서 전송 실패 시 재시도 횟수 */
     private int retries                   = 3;
+    /** 프로듀서가 한 번에 보낼 수 있는 최대 배치 크기 (바이트) */
     private int batchSize                 = 16384;
+    /** 프로듀서가 메시지를 보내기 전까지 대기하는 시간 (밀리초) */
     private int lingerMs                  = 1;
+    /** 트랜잭션 타임아웃 기간 */
     private Duration transactionalTimeout = Duration.ofSeconds(60);
+    /** 트랜잭션 활성화 여부 */
     private boolean enableTransactions    = false;
+    /** 사용자가 정의할 수 있는 추가 Kafka 속성 */
     private Map<String, String> custom    = new HashMap<>();
 
+    /**
+     * Kafka 프로듀서 설정을 빌드하여 반환합니다.
+     * 기본 설정과 함께 `custom` 속성에 정의된 추가 설정이 포함됩니다.
+     *
+     * @return Kafka 프로듀서 설정을 담은 맵
+     */
     public Map<String, Object> buildProducerConfigs() {
         Map<String, Object> m = new HashMap<>();
         m.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, String.join(",", bootstrapServers));
@@ -41,6 +60,12 @@ public class KafkaClusterProperties {
         return m;
     }
 
+    /**
+     * Kafka 컨슈머 설정을 빌드하여 반환합니다.
+     * 기본 설정과 함께 `custom` 속성에 정의된 추가 설정이 포함됩니다.
+     *
+     * @return Kafka 컨슈머 설정을 담은 맵
+     */
     public Map<String, Object> buildConsumerConfigs() {
         Map<String, Object> m = new HashMap<>();
         m.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, String.join(",", bootstrapServers));
@@ -57,6 +82,8 @@ public class KafkaClusterProperties {
         m.putAll(custom);
         return m;
     }
+
+    // --- Getter와 Setter 메소드 ---
 
     public Duration getTransactionalTimeout() { return transactionalTimeout; }
     public void setTransactionalTimeout(Duration transactionalTimeout) {
