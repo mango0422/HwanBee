@@ -5,6 +5,9 @@ option java_multiple_files = true;
 service DepositService {
   // 계정계 입금 RPC
   rpc Deposit(DepositRequest) returns (DepositResponse);
+
+  // 롤백 트랜잭션
+  rpc CompensateDeposit(CompensateDepositRequest) returns (CompensateDepositResponse);
 }
 
 message DepositRequest {
@@ -22,4 +25,21 @@ message DepositResponse {
   string transaction_id     = 2;  // 트랜잭션 고유 ID (요청과 동일)
   string result_message     = 3;  // 처리 결과 메시지
   string processed_at       = 4;  // 처리 완료 시각 (ISO 8601 또는 epoch millis)
+}
+
+message CompensateDepositRequest {
+  string transaction_id     = 1;  // 원 트랜잭션 ID (취소할 트랜잭션)
+  string account_number     = 2;  // 대상 계좌번호
+  int64  amount             = 3;  // 롤백 금액 (일반적으로 원 트랜잭션과 동일)
+  string currency           = 4;  // 통화
+  string request_datetime   = 5;  // 요청 시간
+  string purpose            = 6;  // 보상 사유 (예: 원 트랜잭션 실패 등)
+  string requester_system   = 7;  // 호출 시스템
+}
+
+message CompensateDepositResponse {
+  bool   success            = 1;
+  string transaction_id     = 2;  // 원 트랜잭션 ID
+  string result_message     = 3;
+  string processed_at       = 4;
 }
