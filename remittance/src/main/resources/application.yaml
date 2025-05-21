@@ -1,0 +1,24 @@
+spring:
+  # --- 데이터베이스 설정 -----------------------------------
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/remittance_db}
+    username: ${SPRING_DATASOURCE_USERNAME:remit_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:remit_pass}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
+    properties:
+      hibernate:
+        format_sql: true
+
+  # --- gRPC 클라이언트 엔드포인트 --------------------------
+  grpc:
+    deposit:
+      host: ${GRPC_DEPOSIT_HOST:localhost}
+      port: ${GRPC_DEPOSIT_PORT:6565}
+    withdraw:
+      host: ${GRPC_WITHDRAW_HOST:localhost}
+      port: ${GRPC_WITHDRAW_PORT:6566}
