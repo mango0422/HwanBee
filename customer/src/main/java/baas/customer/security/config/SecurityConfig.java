@@ -1,6 +1,5 @@
 package baas.customer.security.config;
 
-import baas.customer.member.repository.MemberRepository;
 import baas.customer.security.customlogin.filter.CustomJsonMemberNamePasswordAuthenticationFilter;
 import baas.customer.security.customlogin.handler.LoginFailureHandler;
 import baas.customer.security.customlogin.handler.LoginSuccessHandler;
@@ -8,8 +7,6 @@ import baas.customer.security.customlogin.service.CustomLoginMemberService;
 import baas.customer.security.exception.CustomAuthenticationEntryPoint;
 import baas.customer.security.exception.RestAccessDeniedHandler;
 import baas.customer.security.jwt.filter.JwtAuthenticationProcessingFilter;
-import baas.customer.security.jwt.repository.RefreshTokenRepository;
-import baas.customer.security.jwt.service.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.security.reactive.PathRequest;
@@ -26,7 +23,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;

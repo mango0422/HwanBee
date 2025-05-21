@@ -2,6 +2,10 @@ package baas.authorizationserver.config;
 
 import baas.authorizationserver.adapter.RegisteredClientMapper;
 import baas.authorizationserver.repository.RegisteredClientEntityRepository;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.proc.SecurityContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -29,6 +33,11 @@ public class AuthorizationServerConfig {
         OAuth2AuthorizationServerConfigurer authzConfigurer =
                 new OAuth2AuthorizationServerConfigurer();
 
+        authzConfigurer
+                .authorizationEndpoint(authorizationEndpoint ->
+                        authorizationEndpoint.consentPage("/oauth2/consent")
+                );
+
         // 2) 엔드포인트 매처 가져오기
         RequestMatcher endpoints = authzConfigurer.getEndpointsMatcher();
 
@@ -44,15 +53,13 @@ public class AuthorizationServerConfig {
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/auth/login"))
                 )
-                // 4) DSL 적용: apply() 로 configurer를 직접 체인에 연결
+
                 .with(authzConfigurer, Customizer.withDefaults());
 
         return http.build();
     }
 
-    /**
-     * 2) 일반 폼 로그인 및 기타 요청 처리 체인
-     */
+
     @Bean
     public SecurityFilterChain defaultSecurityChain(HttpSecurity http) throws Exception {
         http
@@ -71,9 +78,7 @@ public class AuthorizationServerConfig {
         return http.build();
     }
 
-    /**
-     * OAuth2 Issuer 및 엔드포인트 설정
-     */
+
     @Bean
     public AuthorizationServerSettings authorizationServerSettings() {
         return AuthorizationServerSettings.builder()
@@ -81,28 +86,7 @@ public class AuthorizationServerConfig {
                 .build();
     }
 
-    @Bean
-    public RegisteredClientRepository registeredClientRepository(
-            RegisteredClientEntityRepository registeredClientEntityRepository) {
-        return new RegisteredClientRepository() {
-            @Override
-            public void save(RegisteredClient registeredClient) {
-                registeredClientEntityRepository.save(RegisteredClientMapper.toEntity(registeredClient));
-            }
-            @Override
-            public RegisteredClient findById(String id) {
-                return registeredClientEntityRepository.findById(Long.valueOf(id))
-                        .map(RegisteredClientMapper::toModel)
-                        .orElse(null);
-            }
-            @Override
-            public RegisteredClient findByClientId(String clientId) {
-                return registeredClientEntityRepository.findByClientId(clientId)
-                        .map(RegisteredClientMapper::toModel)
-                        .orElse(null);
-            }
-        };
-    }
+
 
     @Bean
     public PasswordEncoder passwordEncoder() {

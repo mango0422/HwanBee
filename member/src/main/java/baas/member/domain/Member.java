@@ -1,4 +1,4 @@
-package baas.customer.member.domain;
+package baas.member.domain;
 
 import baas.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;

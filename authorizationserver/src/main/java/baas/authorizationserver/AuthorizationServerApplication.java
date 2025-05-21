@@ -8,14 +8,21 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 @SpringBootApplication(
 		scanBasePackages = {
-				"baas.customer", "baas.authorizationserver"
+				"baas.member",
+				"baas.authorizationserver"
 		}
 )
 @EnableJpaRepositories(
-		basePackages = "baas.customer.member.repository"
+		basePackages = {
+				"baas.member.repository",
+				"baas.authorizationserver.repository"
+		}
 )
 @EntityScan(
-		basePackages = "baas.customer.member.domain"
+		basePackages = {
+				"baas.member.domain",
+				"baas.authorizationserver.entity"       
+		}
 )
 @EnableJpaAuditing
 public class AuthorizationServerApplication {

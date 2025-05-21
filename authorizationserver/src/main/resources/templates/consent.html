@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Consent Required</title>
+  <style>
+    /* 추가적인 스타일 가능 */
+    body { font-family: sans-serif; }
+    .scope-list { margin: 1em 0; }
+  </style>
+  <script>
+    function cancelConsent() {
+      document.consentForm.reset();
+      document.consentForm.submit();
+    }
+  </script>
+</head>
+<body>
+<div class="container">
+  <h2>애플리케이션 동의 요청</h2>
+  <p><strong th:text="${clientName}"></strong> 애플리케이션이 다음 권한에 접근하려 합니다:</p>
+  <form name="consentForm" method="post" th:action="@{/oauth2/authorize}">
+    <!-- 반드시 포함해야 하는 숨김 필드들 -->
+    <input type="hidden" name="client_id" th:value="${clientId}"/>
+    <input type="hidden" name="state" th:value="${state}"/>
+
+    <!-- 새로 승인 필요한 scope들 체크박스 목록 -->
+    <div class="scope-list" th:each="scope : ${scopes}">
+      <label>
+        <input type="checkbox" name="scope" th:value="${scope}" checked="checked"/>
+        <!-- 기본 체크 상태로 표시 -->
+        <span th:text="${scope}">scope_name</span>
+      </label>
+    </div>
+
+    <!-- 이미 승인된 scope들은 읽기용 표시 -->
+    <div th:if="${#lists.isEmpty(previouslyApprovedScopes) == false}">
+      <p>기존에 승인된 권한 (자동 승인됨):</p>
+      <div class="scope-list" th:each="scope : ${previouslyApprovedScopes}">
+        <label style="color:gray;">
+          <input type="checkbox" disabled="disabled" checked="checked"/>
+          <span th:text="${scope}">scope_name</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 동의 및 취소 버튼 -->
+    <button type="submit">동의함</button>
+    <button type="button" onclick="cancelConsent()">취소</button>
+  </form>
+</div>
+</body>
+</html>

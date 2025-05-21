@@ -2,21 +2,16 @@ server:
   port: 9000
 spring:
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DATABASE}
-    username: ${MYSQL_USER}
-    password: ${MYSQL_PASSWORD}
+    url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DB}?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: ${SHOW_SQL:true}
-    properties:
-      hibernate:
-        format_sql: ${FORMAT_SQL:true}
-    defer-datasource-initialization: true
-    open-in-view: false
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO}
 
-exim:
-  api:
-    url: https://www.koreaexim.go.kr/site/program/financial
-    key: ${EXIM_API_KEY}
+
+jwt:
+  key-id: rsa-key-hwoauth
+  private-key-path: ${PRIVATE_KEY_PATH}
+  public-key-path: ${PUBLIC_KEY_PATH}

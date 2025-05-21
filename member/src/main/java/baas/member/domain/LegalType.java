@@ -1,4 +1,4 @@
-package baas.customer.member.domain;
+package baas.member.domain;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
