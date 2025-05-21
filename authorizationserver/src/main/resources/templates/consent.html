@@ -2,52 +2,162 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8"/>
-  <title>Consent Required</title>
+  <title>동의 요청</title>
   <style>
-    /* 추가적인 스타일 가능 */
-    body { font-family: sans-serif; }
-    .scope-list { margin: 1em 0; }
-  </style>
-  <script>
-    function cancelConsent() {
-      document.consentForm.reset();
-      document.consentForm.submit();
+    body {
+      margin: 0;
+      background-color: #f2f2f2;
+      font-family: 'Spoqa Han Sans Neo', sans-serif;
+      display: flex; justify-content: center; align-items: center;
+      height: 100vh;
     }
-  </script>
+    .consent-box {
+      width: 360px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    .consent-header {
+      display: flex;
+      align-items: center;
+      padding: 24px;
+    }
+    .app-icon {
+      width: 48px; height: 48px;
+      background: #ddd;
+      border-radius: 50%;
+      display: flex; justify-content: center; align-items: center;
+      font-weight: bold; color: #555; margin-right: 16px;
+    }
+    .app-info h2 {
+      margin: 0; font-size: 18px; color: #3c1e1e;
+    }
+    .app-info p {
+      margin: 4px 0 0; font-size: 12px; color: #767676;
+    }
+    .agree-all {
+      padding: 0 24px 16px;
+      display: flex; align-items: center;
+    }
+    .agree-all input { margin-right: 8px; }
+    .agree-all label {
+      font-size: 14px; font-weight: bold; color: #3c1e1e;
+    }
+    .divider { border-top: 1px solid #eee; margin: 0 24px; }
+
+    .section {
+      padding: 16px 24px;
+    }
+    .section + .section { border-top: 1px solid #eee; }
+    .section h3 {
+      margin: 0 0 12px; font-size: 14px; color: #3c1e1e;
+    }
+    .scope-item {
+      display: flex; align-items: flex-start; margin-bottom: 12px;
+      font-size: 14px; color: #333;
+    }
+    .scope-item input {
+      margin-top: 2px; margin-right: 8px;
+    }
+    .scope-item .tag {
+      display: inline-block;
+      padding: 0 4px; margin-right: 4px;
+      font-size: 12px; border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    .tag.required { border-color: #ff5f5f; color: #ff5f5f; }
+    .tag.optional { border-color: #767676; color: #767676; }
+
+    .btn-submit {
+      width: calc(100% - 48px);
+      margin: 24px;
+      padding: 12px 0;
+      font-size: 16px; font-weight: bold;
+      background: #007bff; color: #fff;
+      border: none; border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn-submit:disabled {
+      background: #ccc; cursor: default;
+    }
+    .view-link {
+      margin-left: auto; font-size: 12px; color: #767676;
+      text-decoration: none;
+    }
+  </style>
 </head>
 <body>
-<div class="container">
-  <h2>애플리케이션 동의 요청</h2>
-  <p><strong th:text="${clientName}"></strong> 애플리케이션이 다음 권한에 접근하려 합니다:</p>
-  <form name="consentForm" method="post" th:action="@{/oauth2/authorize}">
-    <!-- 반드시 포함해야 하는 숨김 필드들 -->
-    <input type="hidden" name="client_id" th:value="${clientId}"/>
-    <input type="hidden" name="state" th:value="${state}"/>
+<div class="consent-box">
 
-    <!-- 새로 승인 필요한 scope들 체크박스 목록 -->
-    <div class="scope-list" th:each="scope : ${scopes}">
-      <label>
-        <input type="checkbox" name="scope" th:value="${scope}" checked="checked"/>
-        <!-- 기본 체크 상태로 표시 -->
-        <span th:text="${scope}">scope_name</span>
-      </label>
+  <div class="consent-header">
+    <div class="app-icon" th:text="${#strings.substring(clientName,0,1)}">A</div>
+    <div class="app-info">
+      <h2 th:text="${clientName}">Sample</h2>
+      <p th:text="${clientName} + ' Corp.'">Sample corp.</p>
     </div>
+  </div>
 
-    <!-- 이미 승인된 scope들은 읽기용 표시 -->
-    <div th:if="${#lists.isEmpty(previouslyApprovedScopes) == false}">
-      <p>기존에 승인된 권한 (자동 승인됨):</p>
-      <div class="scope-list" th:each="scope : ${previouslyApprovedScopes}">
-        <label style="color:gray;">
-          <input type="checkbox" disabled="disabled" checked="checked"/>
-          <span th:text="${scope}">scope_name</span>
-        </label>
-      </div>
+
+  <div class="agree-all">
+    <input type="checkbox" id="agreeAll"/>
+    <label for="agreeAll">전체 동의하기</label>
+  </div>
+  <div class="divider"></div>
+
+
+  <div class="section">
+    <h3>카카오 개인정보 제3자 제공 동의</h3>
+    <a href="#" class="view-link">보기</a>
+
+
+    <div th:each="scope : ${scopes}" class="scope-item">
+      <input type="checkbox"
+             name="scope"
+             th:id="${'c_' + scope}"
+             th:value="${scope}"
+             data-required="true"
+             checked="checked"/>
+      <span th:classappend="${#strings.contains(scope,'필수')}? 'tag required' : 'tag optional'"
+            th:text="${#strings.contains(scope,'필수')}? '[필수]' : '[선택]'"></span>
+      <label th:for="${'c_' + scope}"
+             th:text="${scope}">프로필 정보(닉네임/프로필 사진)…</label>
     </div>
+  </div>
 
-    <!-- 동의 및 취소 버튼 -->
-    <button type="submit">동의함</button>
-    <button type="button" onclick="cancelConsent()">취소</button>
-  </form>
+
+  <div class="divider"></div>
+  <button type="button" class="btn-submit" id="submitBtn" disabled>
+    동의하고 계속하기
+  </button>
 </div>
+
+<script>
+  const agreeAll = document.getElementById('agreeAll');
+  const checkboxes = document.querySelectorAll('input[name="scope"]');
+  const submitBtn = document.getElementById('submitBtn');
+
+
+  agreeAll.addEventListener('change', e => {
+    checkboxes.forEach(cb => cb.checked = e.target.checked);
+    updateSubmit();
+  });
+
+
+  checkboxes.forEach(cb => cb.addEventListener('change', () => {
+    agreeAll.checked = [...checkboxes].every(i=>i.checked);
+    updateSubmit();
+  }));
+
+  function updateSubmit() {
+
+    const required = [...checkboxes].filter(cb=>cb.dataset.required==='true');
+    submitBtn.disabled = !required.every(cb=>cb.checked);
+  }
+
+
+  agreeAll.checked = [...checkboxes].every(cb=>cb.checked);
+  updateSubmit();
+</script>
 </body>
 </html>
