@@ -85,59 +85,126 @@ public class KafkaClusterProperties {
 
     // --- Getter와 Setter 메소드 ---
 
+    /**
+     * 트랜잭션 타임아웃 기간을 가져옵니다.
+     * @return 트랜잭션 타임아웃 기간
+     */
     public Duration getTransactionalTimeout() { return transactionalTimeout; }
+
+    /**
+     * 트랜잭션 타임아웃 기간을 설정합니다.
+     * @param transactionalTimeout 설정할 트랜잭션 타임아웃 기간
+     */
     public void setTransactionalTimeout(Duration transactionalTimeout) {
         this.transactionalTimeout = transactionalTimeout;
     }
+
+    /**
+     * 트랜잭션 활성화 여부를 가져옵니다.
+     * @return 트랜잭션 활성화 여부
+     */
     public boolean isEnableTransactions() { return enableTransactions; }
+
+    /**
+     * 트랜잭션 활성화 여부를 설정합니다.
+     * @param enableTransactions 설정할 트랜잭션 활성화 여부
+     */
     public void setEnableTransactions(boolean enableTransactions) {
         this.enableTransactions = enableTransactions;
     }
 
+    /**
+     * Kafka 브로커 서버 목록을 가져옵니다.
+     * @return Kafka 브로커 서버 목록
+     */
     public List<String> getBootstrapServers() {
         return bootstrapServers;
     }
 
+    /**
+     * Kafka 브로커 서버 목록을 설정합니다.
+     * @param bootstrapServers 설정할 Kafka 브로커 서버 목록
+     */
     public void setBootstrapServers(List<String> bootstrapServers) {
         this.bootstrapServers = bootstrapServers;
     }
 
+    /**
+     * 프로듀서의 `acks` 설정을 가져옵니다.
+     * @return `acks` 설정 값
+     */
     public String getAcks() {
         return acks;
     }
 
+    /**
+     * 프로듀서의 `acks` 설정을 설정합니다.
+     * @param acks 설정할 `acks` 값
+     */
     public void setAcks(String acks) {
         this.acks = acks;
     }
 
+    /**
+     * 프로듀서 전송 실패 시 재시도 횟수를 가져옵니다.
+     * @return 재시도 횟수
+     */
     public int getRetries() {
         return retries;
     }
 
+    /**
+     * 프로듀서 전송 실패 시 재시도 횟수를 설정합니다.
+     * @param retries 설정할 재시도 횟수
+     */
     public void setRetries(int retries) {
         this.retries = retries;
     }
 
+    /**
+     * 프로듀서가 한 번에 보낼 수 있는 최대 배치 크기를 가져옵니다.
+     * @return 배치 크기 (바이트)
+     */
     public int getBatchSize() {
         return batchSize;
     }
 
+    /**
+     * 프로듀서가 한 번에 보낼 수 있는 최대 배치 크기를 설정합니다.
+     * @param batchSize 설정할 배치 크기 (바이트)
+     */
     public void setBatchSize(int batchSize) {
         this.batchSize = batchSize;
     }
 
+    /**
+     * 프로듀서가 메시지를 보내기 전까지 대기하는 시간(밀리초)을 가져옵니다.
+     * @return 대기 시간 (밀리초)
+     */
     public int getLingerMs() {
         return lingerMs;
     }
 
+    /**
+     * 프로듀서가 메시지를 보내기 전까지 대기하는 시간(밀리초)을 설정합니다.
+     * @param lingerMs 설정할 대기 시간 (밀리초)
+     */
     public void setLingerMs(int lingerMs) {
         this.lingerMs = lingerMs;
     }
 
+    /**
+     * 사용자가 정의할 수 있는 추가 Kafka 속성 맵을 가져옵니다.
+     * @return 추가 Kafka 속성 맵
+     */
     public Map<String, String> getCustom() {
         return custom;
     }
 
+    /**
+     * 사용자가 정의할 수 있는 추가 Kafka 속성 맵을 설정합니다.
+     * @param custom 설정할 추가 Kafka 속성 맵
+     */
     public void setCustom(Map<String, String> custom) {
         this.custom = custom;
     }
