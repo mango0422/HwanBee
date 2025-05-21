@@ -30,8 +30,12 @@ dependencies {
 
 
     // 테스트 관련 의존성
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'com.linecorp.armeria:armeria-junit5'          // Armeria 테스트 지원
-    testImplementation 'org.springframework.boot:spring-boot-starter-test' // Spring Boot 테스트 도구
+    testImplementation 'io.grpc:grpc-testing:1.59.0'                  // gRPC 테스트 지원 (StreamRecorder 포함)
+    testImplementation 'org.mockito:mockito-core'                     // Mockito
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+
 
     // Lombok 관련 의존성
     compileOnly 'org.projectlombok:lombok:1.18.24'                   // 코드 생성 어노테이션 제공
