@@ -1,5 +1,8 @@
 package baas.remittance.entity;
 
+import lombok.Getter;
+
+@Getter
 public enum Currency {
     KRW("KRW", "Korean Won"),
     USD("USD", "United States Dollar"),
@@ -9,19 +12,11 @@ public enum Currency {
     VND("VND", "Vietnamese Dong"),
     INR("INR", "Indian Rupee");
 
-    private String code;
-    private String description;
+    private final String code;
+    private final String description;
 
     Currency(String code, String description) {
         this.code = code;
         this.description = description;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getDescription() {
-        return description;
     }
 }
