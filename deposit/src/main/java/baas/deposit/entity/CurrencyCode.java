@@ -1,5 +1,6 @@
 package baas.deposit.entity;
 
+import baas.deposit.grpc.exception.ErrorMessages;
 
 public enum CurrencyCode {
 	KRW("KRW", "Korean Won"),
@@ -28,7 +29,7 @@ public enum CurrencyCode {
 				return currency;
 			}
 		}
-		throw new IllegalArgumentException();
+		throw new IllegalArgumentException(ErrorMessages.INVALID_CURRENCY_FORMAT);
 	}
 
 }
