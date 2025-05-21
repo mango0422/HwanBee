@@ -67,12 +67,6 @@ public class Deposit extends BaseTimeEntity {
 	private String parentTransactionId;  // 상위 트랜잭션 ID (송금 서버의 TX-*)
 
 	/**
-	 * 송금 출처 계좌번호
-	 */
-	@Column(name = "from_account_number", length = 50)
-	private String fromAccountNumber;
-
-	/**
 	 * 입금 목적/사유
 	 */
 	@Column(name = "purpose", length = 100)
@@ -106,7 +100,6 @@ public class Deposit extends BaseTimeEntity {
 		CurrencyCode currencyCode,
 		DepositStatus status,
 		String parentTransactionId,
-		String fromAccountNumber,
 		String purpose,
 		String requesterSystem,
 		String errorMessage,
@@ -117,7 +110,6 @@ public class Deposit extends BaseTimeEntity {
 		this.currencyCode = currencyCode;
 		this.status = status;
 		this.parentTransactionId = parentTransactionId;
-		this.fromAccountNumber = fromAccountNumber;
 		this.purpose = purpose;
 		this.requesterSystem = requesterSystem;
 		this.errorMessage = errorMessage;
