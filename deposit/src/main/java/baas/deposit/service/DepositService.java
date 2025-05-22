@@ -1,140 +1,87 @@
 package baas.deposit.service;
 
-
 import static baas.deposit.entity.CurrencyCode.*;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import static baas.deposit.util.DateTimeUtil.*;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import baas.deposit.entity.CurrencyCode;
 import baas.deposit.entity.Deposit;
-
 import baas.deposit.entity.DepositStatus;
+import baas.deposit.repository.AccountRepository;
 import baas.deposit.repository.DepositRepository;
-import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import baas.deposit.grpc.exception.ErrorMessages;
 
+import baas.grpc.account.deposit.DepositRequest;
+import lombok.RequiredArgsConstructor;
+
+import java.math.BigDecimal;
+
+/**
+ * 입금 비즈니스 로직을 처리하는 서비스
+ */
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class DepositService {
 
+	private final AccountRepository accountRepository;
 	private final DepositRepository depositRepository;
 
-
-
 	/**
-	 * 입금 처리를 수행합니다.
+	 * 입금을 처리합니다.
 	 */
 	@Transactional
-	public Deposit processDeposit(
-		String depositId,
-		String accountNumber,
-		Long amount,
-		String currency,
-		String requestDateTime,
-		String purpose,
-		String requesterSystem) {
+	public void processDeposit(DepositRequest request, String depositId) {
+		//return new Deposit(new BigDecimal(request.getAmount()),new BigDecimal(request.getAmount()),new BigDecimal(request.getAmount()));
+		/*
+		try {
 
-		LocalDateTime requestTime = parseDateTime(requestDateTime);
+			// 입금 금액을 BigDecimal로 변환
+			BigDecimal amount = new BigDecimal(request.getAmount());
 
+			// 잔액 업데이트
+			updateAccountBalance(request.getAccountNumber(), amount);
+
+			// 새로운 잔액 계산
+			BigDecimal newBalance = currentBalance.add(amount);
+
+			// 거래 기록 저장
+			saveTransactionRecord(request, depositId, request.getAccountNumber(), amount);
+
+			return new Deposit(newBalance, newBalance, amount);
+
+		} catch (Exception e) {
+			if (e instanceof DepositException) {
+				throw e;
+			}
+			throw new IllegalArgumentException("입금 처리 중 오류가 발생했습니다: " + e.getMessage(), e);
+		}
+
+		 */
+	}
+
+	private void updateAccountBalance(String accountNumber, BigDecimal amount) {
+		int updatedRows = accountRepository.increaseBalance(accountNumber, amount);
+		if (updatedRows == 0) {
+			throw new IllegalArgumentException(ErrorMessages.ACCOUNT_UPDATE_FAILED);
+		}
+	}
+
+	private void saveTransactionRecord(DepositRequest request, String depositId, String accountNumber,
+		BigDecimal amount) {
 		Deposit deposit = Deposit.builder()
 			.depositId(depositId)
 			.accountNumber(accountNumber)
-			.amount(BigDecimal.valueOf(amount))
-			.currencyCode(fromCode(currency))
-			.status(DepositStatus.PENDING)
-			.requestDatetime(requestTime)
-			.purpose(purpose)
-			.requesterSystem(requesterSystem)
-			.build();
+			.amount(amount)
+			.currencyCode(fromCode(request.getCurrency()))
+			.status(DepositStatus.SUCCESS)
+			.parentTransactionId(request.getTransactionId())
+			.purpose(request.getPurpose())
+			.requesterSystem(request.getRequesterSystem())
+			.errorMessage(null)
+			.requestDatetime(toLocalDateTime(request.getRequestDatetime()))
+				.build();
 
 		depositRepository.save(deposit);
-
-		try {
-			/* 3. 계좌 존재 여부 확인
-			if (!accountService.accountExists(accountNumber)) {
-				deposit.setStatus(DepositEntity.DepositStatus.FAILED);
-				deposit.setSuccess(false);
-				deposit.setResultMessage("계좌가 존재하지 않습니다.");
-				deposit.setProcessedAt(LocalDateTime.now());
-				return depositRepository.save(deposit);
-			}
-
-			// 4. 코어 뱅킹 시스템(CBS)에 입금 요청
-			AccountUpdateResult result = accountService.depositToAccount(
-				accountNumber, amount, currency, transactionId, purpose);
-
-			// 5. 결과 업데이트
-			deposit.setSuccess(result.isSuccess());
-			deposit.setProcessedAt(LocalDateTime.now());
-
-			if (result.isSuccess()) {
-				deposit.setStatus(DepositEntity.DepositStatus.COMPLETED);
-				deposit.setResultMessage("입금 처리가 완료되었습니다.");
-			} else {
-				deposit.setStatus(DepositEntity.DepositStatus.FAILED);
-				deposit.setResultMessage(result.getMessage());
-			}
-
-			 */
-
-			return depositRepository.save(deposit);
-
-		} catch (Exception e) {
-			/* 6. 예외 발생 시 처리
-			deposit.setStatus(DepositEntity.DepositStatus.FAILED);
-			deposit.setSuccess(false);
-			deposit.setResultMessage("처리 중 오류가 발생했습니다: " + e.getMessage());
-			deposit.setProcessedAt(LocalDateTime.now());
-			return depositRepository.save(deposit);
-			 */
-			return depositRepository.save(deposit);
-		}
 	}
-
-	/**
-	 * 날짜 문자열을 LocalDateTime으로 변환합니다.
-	 * ISO 8601 형식 또는 epoch millis 형식을 지원합니다.
-	 */
-	private LocalDateTime parseDateTime(String dateTimeStr) {
-		try {
-			// epoch millis로 가정
-			if (dateTimeStr.matches("\\d+")) {
-				long epochMillis = Long.parseLong(dateTimeStr);
-				return LocalDateTime.ofEpochSecond(epochMillis / 1000,
-					(int)((epochMillis % 1000) * 1000000),
-					java.time.ZoneOffset.UTC);
-			}
-
-			// ISO 8601 형식으로 가정
-			return LocalDateTime.parse(dateTimeStr, DateTimeFormatter.ISO_DATE_TIME);
-		} catch (Exception e) {
-			// 파싱 실패 시 현재 시간 사용
-			return LocalDateTime.now();
-		}
-	}
-
-	/**
-	 * 트랜잭션 ID로 입금 내역을 조회합니다.
-	 */
-	public Optional<Deposit> getDepositByDepositId(String depositId) {
-		return depositRepository.findByDepositId(depositId);
-	}
-
-
-	// 상위 트랜잭션 ID로 입금 조회
-	public List<Deposit> findByParentTransactionId(String parentTransactionId) {
-		return depositRepository.findByParentTransactionId(parentTransactionId);
-	}
-
-
 }
-
