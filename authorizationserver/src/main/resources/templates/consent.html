@@ -89,7 +89,7 @@
 </head>
 <body>
 <div class="consent-box">
-
+  <!-- Header -->
   <div class="consent-header">
     <div class="app-icon" th:text="${#strings.substring(clientName,0,1)}">A</div>
     <div class="app-info">
@@ -98,38 +98,48 @@
     </div>
   </div>
 
-
+  <!-- 전체 동의 -->
   <div class="agree-all">
     <input type="checkbox" id="agreeAll"/>
     <label for="agreeAll">전체 동의하기</label>
   </div>
   <div class="divider"></div>
 
+  <!-- Consent Form -->
+  <form name="consentForm"
+        method="post"
+        th:action="@{/oauth2/authorize}">
+    <!-- 필수 숨김 필드 -->
+    <input type="hidden" name="client_id" th:value="${clientId}"/>
+    <input type="hidden" name="state"     th:value="${state}"/>
 
-  <div class="section">
-    <h3>카카오 개인정보 제3자 제공 동의</h3>
-    <a href="#" class="view-link">보기</a>
+    <!-- 동의 항목 섹션 -->
+    <div class="section">
+      <h3>카카오 개인정보 제3자 제공 동의</h3>
+      <a href="#" class="view-link">보기</a>
 
-
-    <div th:each="scope : ${scopes}" class="scope-item">
-      <input type="checkbox"
-             name="scope"
-             th:id="${'c_' + scope}"
-             th:value="${scope}"
-             data-required="true"
-             checked="checked"/>
-      <span th:classappend="${#strings.contains(scope,'필수')}? 'tag required' : 'tag optional'"
-            th:text="${#strings.contains(scope,'필수')}? '[필수]' : '[선택]'"></span>
-      <label th:for="${'c_' + scope}"
-             th:text="${scope}">프로필 정보(닉네임/프로필 사진)…</label>
+      <!-- 스코프 반복 -->
+      <div th:each="scope : ${scopes}" class="scope-item">
+        <input type="checkbox"
+               name="scope"
+               th:id="${'c_' + scope}"
+               th:value="${scope}"
+               data-required="true"
+               checked="checked"/>
+        <span th:classappend="${#strings.contains(scope,'필수')}? 'tag required' : 'tag optional'"
+              th:text="${#strings.contains(scope,'필수')}? '[필수]' : '[선택]'"></span>
+        <label th:for="${'c_' + scope}"
+               th:text="${scope}">프로필 정보(닉네임/프로필 사진)…</label>
+      </div>
     </div>
-  </div>
 
+    <div class="divider"></div>
 
-  <div class="divider"></div>
-  <button type="button" class="btn-submit" id="submitBtn" disabled>
-    동의하고 계속하기
-  </button>
+    <!-- 제출 버튼 -->
+    <button type="submit" class="btn-submit" id="submitBtn" disabled>
+      동의하고 계속하기
+    </button>
+  </form>
 </div>
 
 <script>
@@ -137,26 +147,25 @@
   const checkboxes = document.querySelectorAll('input[name="scope"]');
   const submitBtn = document.getElementById('submitBtn');
 
-
+  // 전체 동의 토글
   agreeAll.addEventListener('change', e => {
     checkboxes.forEach(cb => cb.checked = e.target.checked);
     updateSubmit();
   });
 
-
+  // 개별 체크박스 변화 감지
   checkboxes.forEach(cb => cb.addEventListener('change', () => {
-    agreeAll.checked = [...checkboxes].every(i=>i.checked);
+    agreeAll.checked = [...checkboxes].every(i => i.checked);
     updateSubmit();
   }));
 
   function updateSubmit() {
-
-    const required = [...checkboxes].filter(cb=>cb.dataset.required==='true');
-    submitBtn.disabled = !required.every(cb=>cb.checked);
+    const required = [...checkboxes].filter(cb => cb.dataset.required === 'true');
+    submitBtn.disabled = !required.every(cb => cb.checked);
   }
 
-
-  agreeAll.checked = [...checkboxes].every(cb=>cb.checked);
+  // 초기 버튼 상태 설정
+  agreeAll.checked = [...checkboxes].every(cb => cb.checked);
   updateSubmit();
 </script>
 </body>
