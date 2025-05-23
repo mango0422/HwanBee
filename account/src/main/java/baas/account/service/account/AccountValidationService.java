@@ -16,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class AccountValidationService {
 	private final AccountRestrictionService restrictionService;
-	private final AccountService accountService;
 	private final FcyAccountService fcyAccountService;
 	private final KrwAccountService krwAccountService;
 	private final ProductService productService;
