@@ -4,9 +4,9 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import baas.account.entity.product.ProductTerm;
-import baas.account.entity.product.Term;
-import baas.account.repository.ProductTermRepository;
+import baas.accountdomain.entity.product.ProductTerm;
+import baas.accountdomain.entity.product.Term;
+import baas.accountdomain.repository.common.ProductTermRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

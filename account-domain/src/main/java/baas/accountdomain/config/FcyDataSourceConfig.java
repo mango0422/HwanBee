@@ -1,0 +1,75 @@
+package baas.accountdomain.config;
+
+import javax.sql.DataSource;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.orm.jpa.JpaProperties;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.jdbc.DataSourceBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.boot.orm.jpa.EntityManagerFactoryBuilder;
+import org.springframework.orm.jpa.vendor.Database;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+
+import jakarta.persistence.EntityManagerFactory;
+
+@Configuration
+@EnableTransactionManagement
+@EnableJpaRepositories(
+	basePackages = {
+		"baas.accountdomain.repository.fcy"
+	},
+	entityManagerFactoryRef = "fcyEntityManagerFactory",
+	transactionManagerRef = "fcyTransactionManager"
+)
+public class FcyDataSourceConfig {
+
+	@Autowired
+	private JpaProperties jpaProperties;
+
+	@Bean
+	@ConfigurationProperties(prefix = "spring.datasource.fcy")
+	public DataSource fcyDataSource() {
+		return DataSourceBuilder.create().build();
+	}
+
+
+	@Bean
+	public LocalContainerEntityManagerFactoryBean fcyEntityManagerFactory() {
+		LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
+		em.setDataSource(fcyDataSource());
+		em.setPackagesToScan(
+			"baas.accountdomain.entity.fcy",
+			"baas.accountdomain.entity.common",  // 공통 엔티티
+			"baas.accountdomain.entity.policy",     // FCY 전용
+			"baas.accountdomain.entity.product"
+		);
+		em.setPersistenceUnitName("fcy");
+
+		HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
+		vendorAdapter.setDatabase(Database.MYSQL);
+		em.setJpaVendorAdapter(vendorAdapter);
+
+		// application.yml의 JPA 설정을 가져와서 사용
+		em.setJpaPropertyMap(jpaProperties.getProperties());
+
+		return em;
+	}
+
+	@Bean
+	public PlatformTransactionManager fcyTransactionManager() {
+		JpaTransactionManager transactionManager = new JpaTransactionManager();
+		transactionManager.setEntityManagerFactory(fcyEntityManagerFactory().getObject());
+		return transactionManager;
+	}
+}
+
+

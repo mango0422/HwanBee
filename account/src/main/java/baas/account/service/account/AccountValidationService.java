@@ -3,8 +3,10 @@ package baas.account.service.account;
 import org.springframework.stereotype.Service;
 
 import baas.account.dto.request.AccountCreationReqDto;
-import baas.account.entity.product.Product;
-import baas.account.global.exception.account.AccountOwnershipMismatchException;
+
+import baas.accountdomain.entity.common.CurrencyCode;
+import baas.accountdomain.entity.product.Product;
+import baas.accountdomain.global.exception.account.AccountOwnershipMismatchException;
 import baas.account.service.product.ProductService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +17,8 @@ import lombok.extern.slf4j.Slf4j;
 public class AccountValidationService {
 	private final AccountRestrictionService restrictionService;
 	private final AccountService accountService;
+	private final FcyAccountService fcyAccountService;
+	private final KrwAccountService krwAccountService;
 	private final ProductService productService;
 
 	/**
@@ -56,11 +60,20 @@ public class AccountValidationService {
 	 * @param userId 사용자 ID
 	 * @param accountNumber 계좌번호
 	 */
-	public void validateAccountNumber(Long userId, String accountNumber) {
+	public void validateAccountNumber(Long userId, String accountNumber, String currencyCode) {
 		// 계좌번호 소유주인지 검증
-		if (!accountService.isAccountOwner(userId, accountNumber)) {
-			log.warn("계좌번호 소유주 검증 실패: userId={}, accountNumber={}", userId, accountNumber);
-			throw new AccountOwnershipMismatchException();
+		if(currencyCode.equals(CurrencyCode.KRW.getCode())) {
+			// 원화 계좌인 경우
+			if (!krwAccountService.isAccountOwner(userId, accountNumber)) {
+				log.warn("계좌번호 소유주 검증 실패: userId={}, accountNumber={}", userId, accountNumber);
+				throw new AccountOwnershipMismatchException();
+			}
+		} else {
+			// 외화 계좌인 경우
+			if (!fcyAccountService.isAccountOwner(userId, accountNumber)) {
+				log.warn("계좌번호 소유주 검증 실패: userId={}, accountNumber={}", userId, accountNumber);
+				throw new AccountOwnershipMismatchException();
+			}
 		}
 
 		log.debug("계좌번호 소유주 검증 통과: userId={}, accountNumber={}", userId, accountNumber);

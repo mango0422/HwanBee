@@ -5,11 +5,12 @@ import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import baas.account.entity.product.Product;
-import baas.account.global.config.ProductConfig;
-import baas.account.global.exception.product.ProductNotActiveException;
-import baas.account.global.exception.product.ProductNotFoundException;
-import baas.account.repository.ProductRepository;
+import baas.accountdomain.entity.product.Product;
+import baas.accountdomain.repository.common.ProductRepository;
+import baas.accountdomain.global.config.ProductConfig;
+import baas.accountdomain.global.exception.product.ProductNotActiveException;
+import baas.accountdomain.global.exception.product.ProductNotFoundException;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,9 +31,8 @@ public class ProductService {
 	/**
 	 * 상품 유효성 검증
 	 * 계좌 생성에 사용될 상품의 유효성을 검사
-	 *
-	 * @param productCode 검증할 상품 코드
-
+	 * 상품이 비활성화 상태인지, 이율이 유효한 범위 내인지, 기간 제한 및 잔액 제한이 적절한지 확인
+	 * @param product 상품 정보
 	 */
 	@Transactional(readOnly = true)
 	public void validateProduct(Product product) {
