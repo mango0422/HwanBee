@@ -52,7 +52,6 @@ public class FcyDataSourceConfig {
 		em.setDataSource(fcyDataSource());
 		em.setPackagesToScan(
 			"baas.accountdomain.entity.fcy",
-			"baas.accountdomain.entity.common",  // 공통 엔티티
 			"baas.accountdomain.entity.policy",     // FCY 전용
 			"baas.accountdomain.entity.product"
 		);
@@ -69,7 +68,7 @@ public class FcyDataSourceConfig {
 
 		// JPA Properties
 		Map<String, String> jpaProperties = new HashMap<>();
-		jpaProperties.put("hibernate.hbm2ddl.auto", "create");
+		jpaProperties.put("hibernate.hbm2ddl.auto", "update");
 		jpaProperties.put("hibernate.dialect", "org.hibernate.dialect.MySQL8Dialect");
 		jpaProperties.put("hibernate.show_sql", "true");
 		jpaProperties.put("hibernate.format_sql", "true");

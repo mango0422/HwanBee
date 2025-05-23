@@ -54,7 +54,7 @@ public class KrwDataSourceConfig {
 		em.setPackagesToScan(
 			"baas.accountdomain.entity.krw",    // KRW 전용
 			"baas.accountdomain.entity.common",  // 공통 엔티티
-			"baas.accountdomain.entity.policy",     // FCY 전용
+			"baas.accountdomain.entity.policy",
 			"baas.accountdomain.entity.product"
 		);
 		em.setPersistenceUnitName("krw");
@@ -70,7 +70,7 @@ public class KrwDataSourceConfig {
 
 		// JPA Properties
 		Map<String, String> jpaProperties = new HashMap<>();
-		jpaProperties.put("hibernate.hbm2ddl.auto", "create");
+		jpaProperties.put("hibernate.hbm2ddl.auto", "update");
 		jpaProperties.put("hibernate.dialect", "org.hibernate.dialect.MySQL8Dialect");
 		jpaProperties.put("hibernate.show_sql", "true");
 		jpaProperties.put("hibernate.format_sql", "true");
@@ -82,7 +82,7 @@ public class KrwDataSourceConfig {
 	}
 
 	@Bean
-	@Primary
+	@Primary // Master가되는 Datasouce를 지정
 	public PlatformTransactionManager krwTransactionManager() {
 		JpaTransactionManager transactionManager = new JpaTransactionManager();
 		transactionManager.setEntityManagerFactory(krwEntityManagerFactory().getObject());
