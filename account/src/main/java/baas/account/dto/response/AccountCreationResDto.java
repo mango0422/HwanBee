@@ -21,21 +21,21 @@ public record AccountCreationResDto(
 	ProductType productType
 ) {
 
-	public static AccountCreationResDto from(FcyAccount account) {
+	public static AccountCreationResDto of(FcyAccount account, ProductType productType) {
 		return new AccountCreationResDto(
 			account.getFcyAccountId(),
 			account.getAccountNumber(),
 			account.getAccountName(),
-			account.getProductType()
+			productType
 		);
 	}
 
-	public static AccountCreationResDto from(KrwAccount account) {
+	public static AccountCreationResDto of(KrwAccount account, ProductType productType) {
 		return new AccountCreationResDto(
 			account.getKrwAccountId(),
 			account.getAccountNumber(),
 			account.getAccountName(),
-			account.getProductType()
+			productType
 		);
 	}
 }
