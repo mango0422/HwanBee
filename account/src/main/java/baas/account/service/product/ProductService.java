@@ -21,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-@Transactional
 public class ProductService {
 
 	private final ProductRepository productRepository;
@@ -34,7 +33,7 @@ public class ProductService {
 	 * 상품이 비활성화 상태인지, 이율이 유효한 범위 내인지, 기간 제한 및 잔액 제한이 적절한지 확인
 	 * @param product 상품 정보
 	 */
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, transactionManager = "krwTransactionManager")
 	public void validateProduct(Product product) {
 		log.debug("상품 유효성 검증 시작: productCode={}", product.getProductCode());
 
@@ -146,7 +145,7 @@ public class ProductService {
 	 * 상품의 최대 잔액 한도 조회
 	 * 상품에 최대 잔액이 설정되지 않은 경우 설정 파일의 기본값 사용
 	 */
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, transactionManager = "krwTransactionManager")
 	public BigDecimal getMaxBalance(String productCode) {
 		return productRepository.findByProductCode(productCode)
 			.map(product -> product.getMaxBalance() != null ?
@@ -162,7 +161,7 @@ public class ProductService {
 	 * 상품의 기준 이율 조회
 	 * 상품에 기준 이율이 설정되지 않은 경우 설정 파일의 기본값 사용
 	 */
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, transactionManager = "krwTransactionManager")
 	public BigDecimal getBaseInterestRate(String productCode) {
 		return productRepository.findByProductCode(productCode)
 			.map(product -> product.getBaseInterestRate() != null ?
@@ -177,7 +176,7 @@ public class ProductService {
 	/**
 	 * 상품 코드로 상품 조회
 	 */
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, transactionManager = "krwTransactionManager")
 	public Product getProductByCode(String productCode) {
 		return productRepository.findByProductCode(productCode)
 			.orElseThrow(() -> {

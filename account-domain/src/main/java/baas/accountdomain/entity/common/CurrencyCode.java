@@ -6,7 +6,7 @@ public enum CurrencyCode {
 	KRW("KRW", "Korean Won"),
 	USD("USD", "United States Dollar"),
 	EUR("EUR", "Euro"),
-	JYP("JPY", "Japanese Yen"),
+	JPY("JPY", "Japanese Yen"),
 	CNY("CNY", "Chinese Yuan"),
 	VND("VND", "Vietnamese Dong"),
 	INR("INR", "Indian Rupee");

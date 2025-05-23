@@ -129,6 +129,18 @@ public class Product {
 		}
 	}
 
+	/**
+	 * 특정 통화에 대한 수수료율 조회
+	 * @param currencyCode 통화 코드
+	 * @return 수수료율 (해당 통화에 대한 수수료가 없으면 기본 수수료율 반환)
+	 */
+	public BigDecimal getFeeRateForCurrency(CurrencyCode currencyCode) {
+		return currencyFees.stream()
+			.filter(fee -> fee.getCurrencyCode() == currencyCode)
+			.map(ProductCurrencyFee::getWithdrawalFeeRate)
+			.findFirst()
+			.orElse(defaultWithdrawalFeeRate);
+	}
 
 
 	/**
