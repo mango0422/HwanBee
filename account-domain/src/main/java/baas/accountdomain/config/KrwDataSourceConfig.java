@@ -1,5 +1,9 @@
 package baas.accountdomain.config;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Properties;
+
 import javax.sql.DataSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,12 +59,24 @@ public class KrwDataSourceConfig {
 		);
 		em.setPersistenceUnitName("krw");
 
+		em.setPersistenceProviderClass(org.hibernate.jpa.HibernatePersistenceProvider.class);
+
+		// JpaVendorAdapter 설정
 		HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
 		vendorAdapter.setDatabase(Database.MYSQL);
+		vendorAdapter.setGenerateDdl(true);
+		vendorAdapter.setShowSql(true);
 		em.setJpaVendorAdapter(vendorAdapter);
 
-		// application.yml의 JPA 설정을 가져와서 사용
-		em.setJpaPropertyMap(jpaProperties.getProperties());
+		// JPA Properties
+		Map<String, String> jpaProperties = new HashMap<>();
+		jpaProperties.put("hibernate.hbm2ddl.auto", "create");
+		jpaProperties.put("hibernate.dialect", "org.hibernate.dialect.MySQL8Dialect");
+		jpaProperties.put("hibernate.show_sql", "true");
+		jpaProperties.put("hibernate.format_sql", "true");
+		jpaProperties.put("hibernate.jdbc.time_zone", "UTC");
+
+		em.setJpaPropertyMap(jpaProperties);
 
 		return em;
 	}

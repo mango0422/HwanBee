@@ -40,7 +40,7 @@ public class KrwAccountService {
 		String encodedPassword = accountPasswordService.encodePassword(request.password());
 
 		// 3. 상품 검증
-		if(!product.isMultiCurrencySavingsAccount()){
+		if(!product.isKRWSavingsAccount()){
 			throw new ProductNotSupportedException();
 		}
 
@@ -52,10 +52,11 @@ public class KrwAccountService {
 			.status(AccountStatus.OPEN)
 			.dailyTransferLimit(request.dailyTransferLimit())
 			.interestRate(accountService.determineInterestRate(request))
-			.product(product)
+			.productCode(product.getProductCode())
 			.balanceLimit(accountService.determineBalanceLimit(request))
 			.currencyCode(fromCode(request.currencyCode()))
 			.openDate(request.openDate())
+			.withdrawalFeeRate(product.getFeeRateForCurrency(fromCode(request.currencyCode())))
 			.build();
 
 

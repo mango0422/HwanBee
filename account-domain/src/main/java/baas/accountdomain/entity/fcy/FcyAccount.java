@@ -68,16 +68,8 @@ public class FcyAccount extends BaseTimeEntity {
 	@Column(name = "interest_rate", precision = 5, scale = 3)
 	private BigDecimal interestRate;
 
-	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "product_id", nullable = false)
-	private Product product;
-
 	@Column(name = "product_code", length = 20)
 	private String productCode;
-
-	@Enumerated(EnumType.STRING)
-	@Column(name = "product_type", nullable = false, length = 20)
-	private ProductType productType;
 
 	@Column(name = "balance", precision = 20, scale = 2)
 	private BigDecimal balance;
@@ -101,7 +93,7 @@ public class FcyAccount extends BaseTimeEntity {
 	@Builder
 	public FcyAccount(String accountNumber, String password, Long userId, String accountName,
 		CurrencyCode currencyCode, AccountStatus status, BigDecimal dailyTransferLimit, BigDecimal interestRate,
-		Product product, String productCode, ProductType productType, BigDecimal balance, BigDecimal balanceLimit,
+		String productCode, BigDecimal balance, BigDecimal balanceLimit,
 		LocalDateTime terminatedAt, LocalDate openDate, LocalDate maturityDate, BigDecimal withdrawalFeeRate) {
 		this.accountNumber = accountNumber;
 		this.password = password;
@@ -111,9 +103,7 @@ public class FcyAccount extends BaseTimeEntity {
 		this.status = status;
 		this.dailyTransferLimit = dailyTransferLimit;
 		this.interestRate = interestRate;
-		this.product = product;
 		this.productCode = productCode;
-		this.productType = productType;
 		this.balance = balance;
 		this.balanceLimit = balanceLimit;
 		this.terminatedAt = terminatedAt;

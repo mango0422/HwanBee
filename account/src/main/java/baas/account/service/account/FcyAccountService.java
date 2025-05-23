@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import baas.account.dto.request.AccountCreationReqDto;
 import baas.accountdomain.entity.common.AccountStatus;
 import baas.accountdomain.entity.fcy.FcyAccount;
+import baas.accountdomain.entity.krw.KrwAccount;
 import baas.accountdomain.entity.product.Product;
 import baas.accountdomain.global.exception.account.AccountNotFoundException;
 import baas.accountdomain.global.exception.product.ProductNotSupportedException;
@@ -65,10 +66,11 @@ public class FcyAccountService {
 			.status(AccountStatus.OPEN)
 			.dailyTransferLimit(request.dailyTransferLimit())
 			.interestRate(accountService.determineInterestRate(request))
-			.product(product)
+			.productCode(product.getProductCode())
 			.balanceLimit(accountService.determineBalanceLimit(request))
 			.currencyCode(fromCode(request.currencyCode()))
 			.openDate(request.openDate())
+			.withdrawalFeeRate(product.getFeeRateForCurrency(fromCode(request.currencyCode())))
 			.build();
 
 
