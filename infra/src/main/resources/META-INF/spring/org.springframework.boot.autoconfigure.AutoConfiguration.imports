@@ -1,3 +1,5 @@
 baas.infra.kafka.KafkaClusterProperties
 baas.infra.kafka.KafkaProducerConfig
 baas.infra.kafka.KafkaConsumerConfig
+baas.infra.kafka.KafkaExceptionHandlersConfig
+baas.infra.redis.RedisConfig
