@@ -9,20 +9,39 @@ import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSeriali
 import org.springframework.data.redis.serializer.StringRedisSerializer;  // 키 직렬화기 명시를 위해 추가
 
 /**
- * Redis 관련 설정을 정의하는 Spring {@code @Configuration} 클래스입니다. 
- * 이 클래스는 {@link RedisTemplate}과 {@link RedisCacheManager}를 Spring 빈으로 등록합니다. 
- * {@link RedisCacheManager}의 기본 캐시 만료 시간은 외부 프로퍼티 파일 (예: `application.properties` 또는 `application.yml`)에서
- * `infra.redis.default-cache-timeout-seconds` 키를 통해 주입받도록 설정됩니다. 
- * {@link RedisTemplate} 구성 시, 키(key)는 {@link StringRedisSerializer}를, 값(value)은 {@link GenericJackson2JsonRedisSerializer}를
- * 사용하여 각각 직렬화하도록 명시적으로 지정합니다. 
+ * Redis 관련 핵심 구성요소를 설정하고 Spring Bean으로 등록하는 {@code @Configuration} 클래스입니다.
+ * 이 클래스는 애플리케이션에서 Redis를 캐시 저장소 또는 메시지 브로커 등으로 활용하기 위한
+ * 기반 설정을 제공합니다.
+ *
+ * <p>주요 빈 구성:</p>
+ * <ul>
+ * <li>{@link RedisTemplate}: Redis 서버와 상호작용하기 위한 중심 클래스입니다.
+ * 이 설정에서는 키(key)는 {@link StringRedisSerializer}를 사용하여 문자열로 직렬화하고,
+ * 값(value)은 {@link GenericJackson2JsonRedisSerializer}를 사용하여 Java 객체를 JSON 형식으로 직렬화 및 역직렬화하도록 구성합니다.
+ * 해시(Hash) 데이터 타입의 키와 값에 대해서도 동일한 직렬화 방식을 적용하여 일관성을 유지합니다.
+ * 이러한 설정은 다양한 타입의 객체를 Redis에 저장하고 조회할 때 유용합니다.
+ * </li>
+ * <li>{@link RedisCacheManager}: {@link baas.infra.core.CacheManagerAdapter}의 Redis 기반 구현체입니다.
+ * 이 캐시 관리자는 위에서 구성된 {@link RedisTemplate}을 사용하며,
+ * 캐시 항목의 기본 만료 시간은 외부 프로퍼티 파일(예: {@code application.properties} 또는 {@code application.yml})에서
+ * {@code infra.redis.default-cache-timeout-seconds} 키를 통해 주입받아 설정됩니다.
+ * 만약 해당 프로퍼티가 설정되어 있지 않으면 기본값으로 300초(5분)가 사용됩니다.
+ * </li>
+ * </ul>
+ *
+ * @see RedisTemplate
+ * @see RedisCacheManager
+ * @see StringRedisSerializer
+ * @see GenericJackson2JsonRedisSerializer
+ * @see RedisConnectionFactory
  */
 @Configuration 
 public class RedisConfig {
 
     /**
-     * Redis 캐시의 기본 만료 시간 (초 단위)입니다. 
-     * 이 값은 `application.properties` 또는 `application.yml` 파일에서
-     * {@code infra.redis.default-cache-timeout-seconds} 프로퍼티를 통해 설정할 수 있습니다. 
+     * Redis 캐시 항목에 대한 기본 만료 시간 (초 단위)입니다.
+     * 이 값은 {@code application.properties} 또는 {@code application.yml}과 같은 외부 설정 파일에서
+     * {@code infra.redis.default-cache-timeout-seconds} 프로퍼티 키를 통해 주입받습니다.
      * 해당 프로퍼티가 설정되어 있지 않은 경우, 기본값으로 300초(5분)가 사용됩니다. 
      */
     @Value("${infra.redis.default-cache-timeout-seconds:300}") 
