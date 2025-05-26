@@ -1,6 +1,6 @@
 package baas.remittance.service;
 
-import baas.remittance.dto.RemittanceRequestDto;
+import baas.remittance.dto.request.RemittanceRequestDto;
 import baas.remittance.entity.AuthType;
 import baas.remittance.entity.Currency;
 import baas.remittance.entity.RemittanceTransaction;
@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.function.Consumer;
 
 @Service
