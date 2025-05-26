@@ -127,12 +127,13 @@ public class RedisCacheManager implements CacheManagerAdapter { // CacheManagerA
         }
         String trimmedTimeout = timeoutWithUnit.trim().toLowerCase(); // 양쪽 공백 제거 및 소문자로 변환
         try {
+            long l = Long.parseLong(trimmedTimeout.substring(0, trimmedTimeout.length() - 1));
             if (trimmedTimeout.endsWith("s")) { // 's'로 끝나면 초 단위
-                return Long.parseLong(trimmedTimeout.substring(0, trimmedTimeout.length() - 1));
+                return l;
             } else if (trimmedTimeout.endsWith("m")) { // 'm'으로 끝나면 분 단위 (초로 변환)
-                return Long.parseLong(trimmedTimeout.substring(0, trimmedTimeout.length() - 1)) * 60;
+                return l * 60;
             } else if (trimmedTimeout.endsWith("h")) { // 'h'으로 끝나면 시간 단위 (초로 변환)
-                return Long.parseLong(trimmedTimeout.substring(0, trimmedTimeout.length() - 1)) * 3600;
+                return l * 3600;
             } else { // 단위가 없으면 숫자로만 간주하여 초 단위로 처리
                 return Long.parseLong(trimmedTimeout);
             }
@@ -201,7 +202,7 @@ public class RedisCacheManager implements CacheManagerAdapter { // CacheManagerA
         try {
             Boolean deleted = redisTemplate.delete(key); // Redis에서 키 삭제 시도
             if (log.isDebugEnabled()) {
-                if (Boolean.TRUE.equals(deleted)) {
+                if (deleted) {
                     log.debug("Deleted data from Redis. Key: '{}'", key);
                 } else {
                     log.debug("Attempted to delete key '{}' from Redis, but key was not found or not deleted.", key);
