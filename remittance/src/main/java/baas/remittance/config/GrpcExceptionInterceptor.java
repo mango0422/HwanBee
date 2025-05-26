@@ -1,10 +1,8 @@
 package baas.remittance.config;
 
-import baas.remittance.error.*;
+import baas.remittance.exception.RemittanceException;
 import io.grpc.*;
 import org.springframework.stereotype.Component;
-
-import javax.security.auth.login.AccountNotFoundException;
 
 /**
  * ServiceImpl 내부에서 RuntimeException 이 throw 되면

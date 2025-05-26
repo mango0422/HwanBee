@@ -1,7 +1,7 @@
 package baas.remittance.cache;
 
 import baas.infra.core.CacheManagerAdapter;
-import baas.remittance.error.RemittanceException.*;
+import baas.remittance.exception.RemittanceException.*;
 import org.springframework.stereotype.Component;
 
 @Component

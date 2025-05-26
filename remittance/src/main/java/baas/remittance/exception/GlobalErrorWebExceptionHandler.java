@@ -1,7 +1,6 @@
 package baas.remittance.exception;
 
 import baas.remittance.dto.ErrorResponseDto;
-import baas.remittance.error.RemittanceException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;

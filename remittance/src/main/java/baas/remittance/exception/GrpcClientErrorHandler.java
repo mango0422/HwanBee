@@ -1,6 +1,6 @@
-package baas.remittance.error;
+package baas.remittance.exception;
 
-import baas.remittance.error.RemittanceException.*;
+import baas.remittance.exception.RemittanceException.*;
 import io.grpc.StatusRuntimeException;
 
 

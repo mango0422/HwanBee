@@ -1,4 +1,4 @@
-package baas.remittance.error;
+package baas.remittance.exception;
 
 import baas.common.ErrorReason;
 import lombok.Getter;
