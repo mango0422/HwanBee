@@ -11,6 +11,7 @@ import baas.account.dto.response.AccountCreationResDto;
 import baas.account.dto.response.AccountDetailResDto;
 import baas.account.service.facade.AccountCreationFacade;
 import baas.account.service.facade.AccountQueryFacade;
+import baas.common.response.SuccessResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -33,12 +34,16 @@ public class AccountController {
 		@ApiResponse(responseCode = "400", description = "잘못된 요청"),
 		@ApiResponse(responseCode = "500", description = "서버 오류")
 	})
-	public ResponseEntity<AccountCreationResDto> createAccount(
+	public ResponseEntity<SuccessResponse<AccountCreationResDto>> createAccount(
 		@RequestHeader("X-USER-ID") Long userId,
 		@RequestBody AccountCreationReqDto request) {
+
 		AccountCreationResDto accountResDto = accountCreationFacade.createAccount(userId, request);
-		return ResponseEntity.status(HttpStatus.CREATED).body(accountResDto);
+		SuccessResponse<AccountCreationResDto> response = SuccessResponse.onSuccess(HttpStatus.CREATED.value(), accountResDto);
+
+		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
+
 
 	@PostMapping("/details")
 	@Operation(summary = "계좌 조회", description = "계좌 번호를 입력받아 해당 계좌의 정보를 반환합니다.")
@@ -47,11 +52,14 @@ public class AccountController {
 		@ApiResponse(responseCode = "400", description = "잘못된 요청"),
 		@ApiResponse(responseCode = "500", description = "서버 오류")
 	})
-	public ResponseEntity<AccountDetailResDto> getAccount(
+	public ResponseEntity<SuccessResponse<AccountDetailResDto>> getAccount(
 		@RequestHeader("X-USER-ID") Long userId,
 		@RequestBody AccountDetailReqDto request) {
+
 		AccountDetailResDto accountResDto = accountQueryFacade.getAccount(userId, request);
-		return ResponseEntity.ok(accountResDto);
+		SuccessResponse<AccountDetailResDto> response = SuccessResponse.onSuccess(HttpStatus.OK.value(), accountResDto);
+
+		return ResponseEntity.ok(response);
 	}
 
 	@PostMapping("/auth")
@@ -61,10 +69,14 @@ public class AccountController {
 		@ApiResponse(responseCode = "400", description = "잘못된 요청"),
 		@ApiResponse(responseCode = "500", description = "서버 오류")
 	})
-	public ResponseEntity<Void> authenticateAccount(
+	public ResponseEntity<SuccessResponse<Void>> authenticateAccount(
 		@RequestHeader("X-USER-ID") Long userId,
 		@RequestBody AccountAuthReqDto request) {
+
 		accountQueryFacade.authenticateAccount(userId, request);
-		return ResponseEntity.ok().build();
+		SuccessResponse<Void> response = SuccessResponse.onSuccess(HttpStatus.OK.value());
+
+		return ResponseEntity.ok(response);
 	}
+
 }

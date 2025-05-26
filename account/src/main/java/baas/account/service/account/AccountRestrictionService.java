@@ -7,9 +7,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import baas.account.entity.account.AccountCreationRestriction;
-import baas.account.global.exception.account.AccountCreationRestrictionException;
-import baas.account.repository.AccountCreationRestrictionRepository;
+import baas.accountdomain.entity.common.AccountCreationRestriction;
+import baas.accountdomain.global.exception.account.AccountCreationRestrictionException;
+
+import baas.accountdomain.repository.common.AccountCreationRestrictionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -19,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-@Transactional
+@Transactional(transactionManager = "krwTransactionManager")
 public class AccountRestrictionService {
 
 	@Value("${baas.account.limit.max-accounts-per-user}")
