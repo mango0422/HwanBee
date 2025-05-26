@@ -25,7 +25,7 @@ public class RemittanceService {
                 .transactionId(request.transactionId())
                 .fromAccountNumber(request.fromAccountNumber())
                 .toAccountNumber(request.toAccountNumber())
-                .amount(BigDecimal.valueOf(request.amount()))
+                .amount(request.amount())
                 .currency(Currency.valueOf(request.currency()))
                 .description(request.description())
                 .authType(AuthType.valueOf(request.authType()))
