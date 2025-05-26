@@ -1,5 +1,6 @@
 package baas.infra.redis;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;  // 외부 설정값 주입을 위해 추가
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -45,7 +46,13 @@ public class RedisConfig {
      * 해당 프로퍼티가 설정되어 있지 않은 경우, 기본값으로 300초(5분)가 사용됩니다. 
      */
     @Value("${infra.redis.default-cache-timeout-seconds:300}") 
-    private long defaultCacheTimeoutSeconds; 
+    private long defaultCacheTimeoutSeconds;
+
+    private final ObjectMapper objectMapper;
+
+    public RedisConfig(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
 
     /**
      * Redis 데이터 작업을 위한 {@link RedisTemplate}을 Spring 빈으로 등록합니다. 
@@ -63,10 +70,11 @@ public class RedisConfig {
 
         // 키 직렬화: StringRedisSerializer 사용
         template.setKeySerializer(new StringRedisSerializer()); 
-        template.setHashKeySerializer(new StringRedisSerializer()); 
+        template.setHashKeySerializer(new StringRedisSerializer());
 
-        // 값 직렬화: GenericJackson2JsonRedisSerializer 사용
-        GenericJackson2JsonRedisSerializer jackson2JsonRedisSerializer = new GenericJackson2JsonRedisSerializer(); 
+        // 주입된 ObjectMapper를 GenericJackson2JsonRedisSerializer에 사용
+        GenericJackson2JsonRedisSerializer jackson2JsonRedisSerializer =
+                new GenericJackson2JsonRedisSerializer(objectMapper);
         template.setValueSerializer(jackson2JsonRedisSerializer); 
         template.setHashValueSerializer(jackson2JsonRedisSerializer); 
 

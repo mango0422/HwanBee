@@ -310,8 +310,6 @@ public class KafkaClusterProperties {
         m.put(ProducerConfig.RETRIES_CONFIG, retries);
         m.put(ProducerConfig.BATCH_SIZE_CONFIG, batchSize);
         m.put(ProducerConfig.LINGER_MS_CONFIG, lingerMs);
-        m.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        m.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class); // Value는 JSON으로 직렬화
 
         // 동적 client.id 생성
         m.put(ProducerConfig.CLIENT_ID_CONFIG, producerClientIdPrefix + "-" + System.nanoTime());
@@ -351,11 +349,6 @@ public class KafkaClusterProperties {
         Map<String, Object> m = new HashMap<>();
         m.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, String.join(",", bootstrapServers));
         m.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
-        m.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
-        m.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, JsonDeserializer.class); // Value는 JSON으로 역직렬화
-        // JSON 역직렬화 시 신뢰할 패키지 목록 (도메인 모델 및 기본 Java 타입)
-        m.put(JsonDeserializer.TRUSTED_PACKAGES, "baas.infra.kafka.model,java.util,java.lang,java.time,*"); // '*' 추가로 애플리케이션 패키지 유연성 확보
-        m.put(JsonDeserializer.USE_TYPE_INFO_HEADERS, false); // 타입 헤더 사용 안함 (리스너 메소드 시그니처 기반 타입 추론 권장)
         m.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, autoOffsetReset);
 
         // 동적 client.id 생성
@@ -380,6 +373,20 @@ public class KafkaClusterProperties {
         m.putAll(consumer);
         return m;
     }
+
+    /**
+      * Kafka 컨슈머의 역직렬화 시 신뢰할 패키지/클래스의 FQCN 목록입니다.
+      * 기본값은 "baas.infra.kafka.model", "java.util", "java.lang", "java.time"입니다.
+      * 보안을 위해 반드시 DTO가 포함된 애플리케이션 전용 패키지로 오버라이드하는 것이 강력히 권장됩니다.
+      * 모든 패키지(\*)를 신뢰 대상으로 지정하면 보안 위험이 있으니 주의하세요.
+      * 이 목록은 Kafka 컨슈머의 JsonDeserializer 설정 시 사용됩니다.
+      */
+    private List<String> consumerTrustedPackages = new ArrayList<>(List.of(
+            "baas.infra.kafka.model", // For CompensatableEvent etc. [cite: 61]
+            "java.util",
+            "java.lang",
+            "java.time"
+    ));
 
     // === Getter & Setter ===
 
@@ -853,5 +860,23 @@ public class KafkaClusterProperties {
          * @param intervalMs 기본 재시도 간격(밀리초).
          */
         public void setIntervalMs(long intervalMs) { this.intervalMs = intervalMs; }
+    }
+
+    /**
+     * Kafka 컨슈머의 역직렬화 시 신뢰할 패키지/클래스의 FQCN 목록을 반환합니다.
+     * 기본값은 "baas.infra.kafka.model", "java.util", "java.lang", "java.time"입니다.
+     * 보안을 위해 DTO가 포함된 애플리케이션 전용 패키지로 오버라이드하는 것이 권장됩니다.
+     * @return 신뢰할 패키지/클래스의 FQCN 목록
+     */
+    public List<String> getConsumerTrustedPackages() {
+        return consumerTrustedPackages;
+    }
+
+    /**
+     * Kafka 컨슈머의 역직렬화 시 신뢰할 패키지/클래스의 FQCN 목록을 설정합니다.
+     * @param consumerTrustedPackages 신뢰할 패키지/클래스의 FQCN 목록
+     */
+    public void setConsumerTrustedPackages(List<String> consumerTrustedPackages) {
+        this.consumerTrustedPackages = consumerTrustedPackages;
     }
 }

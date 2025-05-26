@@ -4,7 +4,9 @@ import baas.infra.kafka.error.ErrorContext;
 import baas.infra.kafka.error.NonRetryableErrorType; // 재시도 불가 오류 유형 정의
 import baas.infra.kafka.exception.ConsumerErrorHandler;
 import baas.infra.kafka.exception.DefaultConsumerErrorHandler;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -13,15 +15,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.util.backoff.BackOff; // Spring의 BackOff 인터페이스
 import org.springframework.util.backoff.FixedBackOff; // 고정 간격 BackOff 구현체
 
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * <p>Apache Kafka 컨슈머 관련 공통 설정을 제공하는 Spring {@code @Configuration} 클래스입니다.</p>
@@ -66,6 +68,7 @@ public class KafkaConsumerConfig {
 
     private final KafkaClusterProperties props; // Kafka 클러스터 및 공통 속성 주입
     private final KafkaOperations<String, Object> kafkaOps; // DLT 전송 등에 사용될 KafkaOperations 주입
+    private final ObjectMapper objectMapper; // JSON 직렬화를 위한 ObjectMapper 주입
 
     /**
      * {@code KafkaConsumerConfig}의 생성자입니다.
@@ -75,9 +78,10 @@ public class KafkaConsumerConfig {
      * @param kafkaOps 주입될 {@link KafkaOperations} 인스턴스. 주로 {@link DeadLetterPublishingRecoverer}에서 DLT로 메시지를 전송할 때 사용됩니다.
      */
     public KafkaConsumerConfig(KafkaClusterProperties props,
-                               KafkaOperations<String, Object> kafkaOps) {
+                               KafkaOperations<String, Object> kafkaOps, ObjectMapper objectMapper) {
         this.props = props;
         this.kafkaOps = kafkaOps;
+        this.objectMapper = objectMapper; // JSON 직렬화/역직렬화에 사용될 ObjectMapper
     }
 
     /**
@@ -92,8 +96,28 @@ public class KafkaConsumerConfig {
     @Bean
     public ConsumerFactory<String, Object> consumerFactory() {
         Map<String, Object> cfg = props.buildConsumerConfigs(); // KafkaClusterProperties에서 컨슈머 설정 빌드
-        // DefaultKafkaConsumerFactory를 사용하여 ConsumerFactory 생성 (키: String, 값: Object)
-        return new org.springframework.kafka.core.DefaultKafkaConsumerFactory<>(cfg);
+
+        // JSON 역직렬화기 설정: ObjectMapper를 사용하여 JSON 메시지를 역직렬화
+        JsonDeserializer<Object> valueDeserializer = new JsonDeserializer<>(Object.class, objectMapper, false);
+        List<String> trustedPackages = new ArrayList<>(props.getConsumerTrustedPackages());
+        if(trustedPackages.isEmpty() || (trustedPackages.size() == 1 && "*".equals(trustedPackages.get(0)))) {
+            log.warn("Kafka 컨슈머 신뢰 패키지(trusted packages)가 비어 있거나 '*'만 포함하고 있습니다. " +
+                    "이는 보안상 위험합니다. 'infra.kafka.consumer-trusted-packages'에 구체적인 패키지를 설정해 주세요. " +
+                    "최소한의 기본 패키지 목록으로 대체합니다.");
+            trustedPackages = List.of("baas.infra.kafka.model", "java.util", "java.lang", "java.time");
+        } else if (trustedPackages.contains("*")) {
+            log.warn("Kafka 컨슈머 신뢰 패키지('infra.kafka.consumer-trusted-packages')에 '*'가 포함되어 있습니다. " +
+                    "이는 보안상 위험하므로 운영 환경에서는 사용을 피해야 합니다. " +
+                    "나머지 패키지들도 반드시 필요한 경우에만 포함되었는지 확인하세요.");
+        }
+        log.info("Kafka 컨슈머 신뢰 패키지 목록: {}", trustedPackages);
+        valueDeserializer.addTrustedPackages(trustedPackages.toArray(new String[0]));
+        // valueDeserializer.setRemoveTypeHeaders(false); // 기본값. 타입 헤더 사용 방식이 다를 경우 조정하세요.
+        DefaultKafkaConsumerFactory<String, Object> factory = new DefaultKafkaConsumerFactory<>(cfg);
+        factory.setKeyDeserializer(new StringDeserializer());
+        factory.setValueDeserializer(valueDeserializer);
+
+        return factory;
     }
 
     // isAssignableFrom으로 "java.lang.Class<capture<?>>'에서 'java.lang.Class<? extends java.lang.Exception>'(으)로" 형 변환 런타임에 안전.

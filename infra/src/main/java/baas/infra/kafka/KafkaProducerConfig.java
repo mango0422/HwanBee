@@ -3,6 +3,8 @@ package baas.infra.kafka;
 import baas.infra.core.CompensatableEventPublisher;
 import baas.infra.core.EventPublisher;
 import baas.infra.kafka.exception.ProducerExceptionHandler;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -52,6 +54,7 @@ import java.util.Map;
 public class KafkaProducerConfig {
 
     private final KafkaClusterProperties props; // Kafka 클러스터 및 공통 속성 주입
+    private final ObjectMapper objectMapper; // JSON 직렬화를 위한 ObjectMapper 주입
 
     /**
      * {@code KafkaProducerConfig}의 생성자입니다.
@@ -59,8 +62,9 @@ public class KafkaProducerConfig {
      *
      * @param props 주입될 {@link KafkaClusterProperties} 인스턴스. Kafka 연결 정보, 프로듀서 옵션 등을 포함합니다.
      */
-    public KafkaProducerConfig(KafkaClusterProperties props) {
+    public KafkaProducerConfig(KafkaClusterProperties props, ObjectMapper objectMapper) {
         this.props = props;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -78,10 +82,13 @@ public class KafkaProducerConfig {
     public ProducerFactory<String, Object> producerFactory() {
         // KafkaClusterProperties에서 프로듀서 설정 빌드 (키/값 직렬화기 포함)
         Map<String, Object> producerProps = props.buildProducerConfigs();
-        // buildProducerConfigs 내부에서 이미 VALUE_SERIALIZER_CLASS_CONFIG가 JsonSerializer.class로 설정되어 있음.
-        // 따라서 여기서 다시 설정할 필요는 일반적으로 없습니다. 만약 명시적으로 재확인/재정의가 필요하다면 아래 주석 해제.
-        // producerProps.put(org.apache.kafka.clients.producer.ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
-        return new DefaultKafkaProducerFactory<>(producerProps);
+        DefaultKafkaProducerFactory<String, Object> factory = new DefaultKafkaProducerFactory<>(producerProps);
+        factory.setKeySerializer(new StringSerializer());
+        // 중앙 ObjectMapper로 JsonSerializer 구성
+        JsonSerializer<Object> valueSerializer = new JsonSerializer<>(objectMapper);
+        // valueSerializer.setAddTypeInfo(false); // 필요시 타입 정보 헤더 추가 여부 설정
+        factory.setValueSerializer(valueSerializer);
+        return factory;
     }
 
     /**
@@ -91,11 +98,11 @@ public class KafkaProducerConfig {
      * 다양한 종류의 객체를 Kafka 토픽으로 발행할 수 있게 됩니다. 값 객체는 {@link JsonSerializer}에 의해 JSON으로 직렬화됩니다.
      * 이 빈은 {@link EventPublisher} 및 {@link CompensatableEventPublisher}의 Kafka 구현체에 주입되어 사용됩니다.
      *
-     * @return {@link KafkaTemplate<String, Object>} 타입의 인스턴스.
+     * @return {@link KafkaTemplate<String,Object>} 타입의 인스턴스.
      */
     @Bean
-    public KafkaTemplate<String, Object> kafkaTemplate() {
-        return new KafkaTemplate<>(producerFactory()); // 위에서 생성한 producerFactory() 사용
+    public KafkaTemplate<String, Object> kafkaTemplate(ProducerFactory<String, Object> producerFactory) {
+        return new KafkaTemplate<>(producerFactory); // 위에서 생성한 producerFactory() 사용
     }
 
     /**
