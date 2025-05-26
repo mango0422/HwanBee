@@ -1,29 +1,33 @@
 package baas.infra.kafka.exception;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.stereotype.Component;
+import baas.infra.kafka.error.ErrorContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * {@link ConsumerErrorHandler}의 기본 구현체.
- * 다른 {@link ConsumerErrorHandler} 빈이 없을 경우에만 Spring 컨텍스트에 등록됩니다.
- * 소비 실패 시 로그를 기록하는 방식으로 예외를 처리합니다.
+ * 기본 오류 핸들러: 로그만 기록하고 {@code false} 를 반환하여
+ * infra 모듈이 후속 조치(DLT 또는 discard)를 계속 진행하도록 합니다.
  */
-@Component
-@ConditionalOnMissingBean(ConsumerErrorHandler.class)
 public class DefaultConsumerErrorHandler implements ConsumerErrorHandler {
-    private final Logger log = LoggerFactory.getLogger(getClass());
+
+    private static final Logger log = LoggerFactory.getLogger(DefaultConsumerErrorHandler.class);
 
     /**
-     * Kafka 메시지 소비 중 발생한 예외를 로그로 기록합니다.
+     * Kafka 메시지 소비 중 발생한 예외를 처리합니다.
+     * 이 구현체는 오류 정보를 로깅하고 항상 {@code false}를 반환하여,
+     * infra 모듈의 {@link org.springframework.kafka.listener.DefaultErrorHandler}가
+     * DLT 전송 또는 메시지 폐기 등의 후속 조치를 수행하도록 합니다.
      *
-     * @param topic 메시지를 소비하려던 토픽
-     * @param payload 소비하려던 메시지 객체
-     * @param ex 발생한 예외
+     * @param ctx 실패 컨텍스트 (토픽・오프셋・페이로드・예외 등)
+     * @return 항상 {@code false}를 반환하여 infra 모듈의 후속 처리를 유도합니다.
      */
     @Override
-    public void handleError(String topic, Object payload, Exception ex) {
-        log.error("[Kafka Consume Failed] topic={}, payload={}", topic, payload, ex);
+    public boolean handleError(ErrorContext ctx) {
+        log.error("[INFRA] Non-retryable {} on {}-{}-{} : {} (reason={})",
+                ctx.cause().getClass().getSimpleName(),
+                ctx.topic(), ctx.partition(), ctx.offset(),
+                ctx.cause().getMessage(),
+                ctx.type() != null ? ctx.type().getReason() : "UNMAPPED");
+        return false;
     }
 }
