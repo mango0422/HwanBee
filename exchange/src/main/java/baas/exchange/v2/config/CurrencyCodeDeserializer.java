@@ -1,6 +1,6 @@
-package baas.exchange.config;
+package baas.exchange.v2.config;
 
-import baas.exchange.domain.CurrencyCode;
+import baas.exchange.v2.domain.CurrencyCode;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;

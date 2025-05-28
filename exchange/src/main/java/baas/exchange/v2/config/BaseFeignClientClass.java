@@ -1,2 +1,2 @@
-package baas.exchange.config;
+package baas.exchange.v2.config;
 public interface BaseFeignClientClass {}
