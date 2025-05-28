@@ -1,9 +1,10 @@
 package baas.remittance.controller;
 
 import baas.common.response.SuccessResponse;
-import baas.remittance.dto.RemittanceRequestDto;
-import baas.remittance.dto.RemittanceResponseDto;
+import baas.remittance.dto.request.RemittanceRequestDto;
+import baas.remittance.dto.response.RemittanceResponseDto;
 import baas.remittance.entity.RemittanceTransaction;
+import baas.remittance.global.exception.RemittanceException;
 import baas.remittance.service.RemittanceService;
 import jakarta.validation.Valid;
 
@@ -26,6 +27,13 @@ public class RemittanceController {
         this.remittanceService = remittanceService;
     }
 
+    /**
+     * 송금 요청을 처리합니다.
+     *
+     * @param request 송금 요청 본문
+     * @return 송금 응답 정보
+     * @throws RemittanceException 계좌 없음, 중복 요청, 출금 실패 등
+     */
     @PostMapping
     public ResponseEntity<SuccessResponse<RemittanceResponseDto>> createRemittance(
             @Valid @RequestBody RemittanceRequestDto request) {

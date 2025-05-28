@@ -19,18 +19,18 @@ import java.util.concurrent.CompletableFuture;
 public class KafkaEventPublisher<T> implements EventPublisher<T> {
     private final Logger log = org.slf4j.LoggerFactory.getLogger(this.getClass());
 
-    private final KafkaTemplate<String, T> kafkaTemplate;
+    private final KafkaTemplate<String, Object> objectKafkaTemplate;
     private final ProducerExceptionHandler producerExceptionHandler;
 
     /**
      * 새로운 KafkaEventPublisher 인스턴스를 생성합니다.
      *
-     * @param kafkaTemplate 메시지 전송에 사용될 KafkaTemplate
+     * @param objectKafkaTemplate 메시지 전송에 사용될 KafkaTemplate
      * @param producerExceptionHandler 프로듀서 예외 처리를 위한 핸들러
      */
-    public KafkaEventPublisher(KafkaTemplate<String, T> kafkaTemplate,
+    public KafkaEventPublisher(KafkaTemplate<String, Object> objectKafkaTemplate,
                                ProducerExceptionHandler producerExceptionHandler) {
-        this.kafkaTemplate = kafkaTemplate;
+        this.objectKafkaTemplate = objectKafkaTemplate;
         this.producerExceptionHandler = producerExceptionHandler;
     }
 
@@ -44,7 +44,7 @@ public class KafkaEventPublisher<T> implements EventPublisher<T> {
      */
     @Override
     public void publish(String topic, T message) {
-        CompletableFuture<SendResult<String, T>> future = kafkaTemplate.send(topic, message);
+        CompletableFuture<SendResult<String, Object>> future = objectKafkaTemplate.send(topic, message);
 
         future.whenComplete((result, ex) -> {
             if (ex != null) {
@@ -59,5 +59,4 @@ public class KafkaEventPublisher<T> implements EventPublisher<T> {
             }
         });
     }
-
 }
