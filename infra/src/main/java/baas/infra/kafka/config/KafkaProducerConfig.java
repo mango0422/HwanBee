@@ -61,10 +61,10 @@ public class KafkaProducerConfig {
     private final ObjectMapper objectMapper; // JSON 직렬화를 위한 ObjectMapper 주입
 
     /**
-     * {@code KafkaProducerConfig}의 생성자입니다.
-     * {@link KafkaClusterProperties} 빈을 주입받아 프로듀서 관련 설정을 초기화하는 데 사용합니다.
+     * KafkaProducerConfig 생성자.
      *
-     * @param props 주입될 {@link KafkaClusterProperties} 인스턴스. Kafka 연결 정보, 프로듀서 옵션 등을 포함합니다.
+     * @param props Kafka 클러스터 공통 설정 객체
+     * @param objectMapper 메시지 직렬화에 사용될 Jackson ObjectMapper 인스턴스
      */
     public KafkaProducerConfig(KafkaClusterProperties props, ObjectMapper objectMapper) {
         this.props = props;
@@ -95,14 +95,12 @@ public class KafkaProducerConfig {
         return factory;
     }
 
+
     /**
-     * Kafka 메시지 전송을 위한 {@link KafkaTemplate}을 빈으로 등록합니다.
-     * 이 {@code KafkaTemplate}은 위에서 정의한 {@link #producerFactory()}를 사용하여 생성됩니다.
-     * 키(key)는 {@code String} 타입, 값(value)은 {@code Object} 타입으로 설정된 {@code KafkaTemplate<String, Object>}가 생성되어,
-     * 다양한 종류의 객체를 Kafka 토픽으로 발행할 수 있게 됩니다. 값 객체는 {@link JsonSerializer}에 의해 JSON으로 직렬화됩니다.
-     * 이 빈은 {@link EventPublisher} 및 {@link CompensatableEventPublisher}의 Kafka 구현체에 주입되어 사용됩니다.
+     * KafkaTemplate Bean을 생성합니다.
      *
-     * @return {@link KafkaTemplate<String,Object>} 타입의 인스턴스.
+     * @param producerFactory Kafka ProducerFactory
+     * @return KafkaTemplate 인스턴스
      */
     @Bean
     public KafkaTemplate<String, Object> kafkaTemplate(ProducerFactory<String, Object> producerFactory) {

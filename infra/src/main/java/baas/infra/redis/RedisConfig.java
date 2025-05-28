@@ -48,8 +48,22 @@ public class RedisConfig {
     @Value("${infra.redis.default-cache-timeout-seconds:300}") 
     private long defaultCacheTimeoutSeconds;
 
+    /**
+     * JSON 직렬화 및 역직렬화를 위해 사용되는 Jackson {@link ObjectMapper}입니다.
+     * 이 ObjectMapper는 {@link GenericJackson2JsonRedisSerializer}를 구성하는 데 사용되어,
+     * Redis에 저장되는 값(value)을 JSON 형식으로 변환하고, Redis에서 읽어온 JSON을
+     * Java 객체로 변환하는 역할을 합니다. Spring Boot에 의해 자동 구성되거나
+     * 사용자 정의된 ObjectMapper 인스턴스가 주입될 수 있습니다.
+     */
     private final ObjectMapper objectMapper;
 
+    /**
+     * {@code RedisConfig}의 생성자입니다.
+     * JSON 직렬화/역직렬화에 사용될 {@link ObjectMapper}를 주입받습니다.
+     *
+     * @param objectMapper JSON 처리를 위한 ObjectMapper 인스턴스.
+     *                     Spring 컨텍스트에서 관리되는 ObjectMapper가 주입됩니다.
+     */
     public RedisConfig(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }

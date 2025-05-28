@@ -74,11 +74,11 @@ public class KafkaConsumerConfig {
     private final ObjectMapper objectMapper; // JSON 직렬화를 위한 ObjectMapper 주입
 
     /**
-     * {@code KafkaConsumerConfig}의 생성자입니다.
-     * 필요한 Kafka 클러스터 속성과 KafkaOperations 빈을 주입받습니다.
+     * KafkaConsumerConfig 생성자.
      *
-     * @param props 주입될 {@link KafkaClusterProperties} 인스턴스. Kafka 연결 및 동작에 대한 전반적인 설정을 담고 있습니다.
-     * @param kafkaOps 주입될 {@link KafkaOperations} 인스턴스. 주로 {@link DeadLetterPublishingRecoverer}에서 DLT로 메시지를 전송할 때 사용됩니다.
+     * @param props Kafka 클러스터 공통 설정 객체
+     * @param objectMapper 메시지 역직렬화에 사용될 Jackson ObjectMapper 인스턴스
+     * @param kafkaOps KafkaOperations 인스턴스
      */
     public KafkaConsumerConfig(KafkaClusterProperties props,
                                @Qualifier("kafkaTemplate") KafkaOperations<String, Object> kafkaOps, ObjectMapper objectMapper) {
