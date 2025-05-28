@@ -1,6 +1,5 @@
 
-package baas.exchange.domain;
-import baas.exchange.dto.ExchangeRateResponse;
+package baas.exchange.v2.domain;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;

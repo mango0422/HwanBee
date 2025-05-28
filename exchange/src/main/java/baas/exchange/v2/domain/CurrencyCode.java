@@ -1,4 +1,4 @@
-package baas.exchange.domain;
+package baas.exchange.v2.domain;
 
 
 import lombok.AllArgsConstructor;
