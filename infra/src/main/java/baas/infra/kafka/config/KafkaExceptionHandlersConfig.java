@@ -1,4 +1,4 @@
-package baas.infra.kafka;
+package baas.infra.kafka.config;
 
 import baas.infra.kafka.exception.ConsumerErrorHandler;
 import baas.infra.kafka.exception.DefaultConsumerErrorHandler;

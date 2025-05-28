@@ -14,7 +14,7 @@
  * 이 패키지의 클래스들은 Kafka 메시지 처리 실패 시 보다 상세하고 구조화된 오류 정보를 제공하여,
  * 오류 처리 로직(예: 로깅, 알림, DLT 전송 결정 등)을 구현하는 데 도움을 줍니다.
  *
- * @see baas.infra.kafka.KafkaConsumerConfig
+ * @see baas.infra.kafka.config.KafkaConsumerConfig
  * @see baas.infra.kafka.exception.ConsumerErrorHandler
  */
 package baas.infra.kafka.error;

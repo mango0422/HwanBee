@@ -29,10 +29,10 @@ public enum NonRetryableErrorType {
     /** 잘못된 인자 */
     ILLEGAL_ARG(IllegalArgumentException.class, "잘못된 파라미터");
 
-    private final Class<? extends Throwable> exceptionClass;
+    private final Class<? extends Exception> exceptionClass;
     private final String reason;
 
-    NonRetryableErrorType(Class<? extends Throwable> exceptionClass, String reason) {
+    NonRetryableErrorType(Class<? extends Exception> exceptionClass, String reason) {
         this.exceptionClass = exceptionClass;
         this.reason = reason;
     }
@@ -41,7 +41,7 @@ public enum NonRetryableErrorType {
     * 이 예외 유형에 해당하는 예외 클래스의 FQCN을 반환합니다.
     * @return 예외 클래스
     */
-    public Class<? extends Throwable> getExceptionClass() {
+    public Class<? extends Exception> getExceptionClass() {
         return exceptionClass;
     }
 
@@ -59,7 +59,7 @@ public enum NonRetryableErrorType {
      * @param ex 매핑할 예외
      * @return 일치하는 열거형이 없으면 {@code null}
      */
-    public static NonRetryableErrorType from(Throwable ex) {
+    public static NonRetryableErrorType from(Exception ex) {
         for (NonRetryableErrorType t : values()) {
             if (t.exceptionClass.isAssignableFrom(ex.getClass())) {
                 return t;

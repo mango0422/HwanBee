@@ -39,7 +39,7 @@ public record ErrorContext(
                 record.offset(),
                 record.value(),
                 cause,
-                NonRetryableErrorType.from(cause)
+                NonRetryableErrorType.from((Exception) cause)
         );
     }
 }

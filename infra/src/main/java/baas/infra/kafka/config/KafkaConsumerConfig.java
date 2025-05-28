@@ -1,5 +1,6 @@
-package baas.infra.kafka;
+package baas.infra.kafka.config;
 
+import baas.infra.kafka.KafkaClusterProperties;
 import baas.infra.kafka.error.ErrorContext;
 import baas.infra.kafka.error.NonRetryableErrorType; // 재시도 불가 오류 유형 정의
 import baas.infra.kafka.exception.ConsumerErrorHandler;
@@ -10,6 +11,7 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +19,7 @@ import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaOperations;
+import org.springframework.kafka.listener.ConsumerRecordRecoverer;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
@@ -78,7 +81,7 @@ public class KafkaConsumerConfig {
      * @param kafkaOps 주입될 {@link KafkaOperations} 인스턴스. 주로 {@link DeadLetterPublishingRecoverer}에서 DLT로 메시지를 전송할 때 사용됩니다.
      */
     public KafkaConsumerConfig(KafkaClusterProperties props,
-                               KafkaOperations<String, Object> kafkaOps, ObjectMapper objectMapper) {
+                               @Qualifier("kafkaTemplate") KafkaOperations<String, Object> kafkaOps, ObjectMapper objectMapper) {
         this.props = props;
         this.kafkaOps = kafkaOps;
         this.objectMapper = objectMapper; // JSON 직렬화/역직렬화에 사용될 ObjectMapper
@@ -159,7 +162,6 @@ public class KafkaConsumerConfig {
      * @return 구성된 {@link ConcurrentKafkaListenerContainerFactory<String, Object>} 인스턴스.
      */
     @Bean
-    @SuppressWarnings("unchecked") // Class.forName().asSubclass() 사용 시 필요할 수 있으나, 현재는 isAssignableFrom으로 체크 후 안전하게 캐스팅
     public ConcurrentKafkaListenerContainerFactory<String, Object> kafkaListenerContainerFactory(
             ConsumerFactory<String, Object> cf, // 주입된 ConsumerFactory
             ObjectProvider<ConsumerErrorHandler> handlerProvider) { // 사용자 정의 ConsumerErrorHandler 주입을 위한 ObjectProvider
@@ -178,10 +180,10 @@ public class KafkaConsumerConfig {
 
         // 1) NonRetryableErrorType Enum에 정의된 고정 예외 클래스들 추가
         for (NonRetryableErrorType t : NonRetryableErrorType.values()) {
-            Class<? extends Throwable> throwableType = t.getExceptionClass();
+            Class<? extends Exception> throwableType = t.getExceptionClass();
             // DefaultErrorHandler는 Exception 타입만 받으므로, Exception의 하위 타입인지 확인
             if (Exception.class.isAssignableFrom(throwableType)) {
-                notRetryables.add((Class<? extends Exception>) throwableType); // 안전한 캐스팅
+                notRetryables.add(throwableType); // 안전한 캐스팅
             } else {
                 log.warn("NonRetryableErrorType {} provides a Throwable ({}) that is not an Exception. It will be ignored for DefaultErrorHandler.",
                         t, throwableType.getName());
@@ -193,7 +195,7 @@ public class KafkaConsumerConfig {
             try {
                 Class<?> c = Class.forName(fqn); // FQCN으로부터 클래스 로드
                 if (Exception.class.isAssignableFrom(c)) { // Exception의 하위 타입인지 확인
-                    notRetryables.add((Class<? extends Exception>) c); // 안전한 캐스팅
+                    notRetryables.add(castToExceptionClass(c)); // 안전한 캐스팅
                 } else {
                     log.warn("Class {} from YAML (not-retryable-exceptions) is not an Exception and will be ignored.", fqn);
                 }
@@ -239,21 +241,21 @@ public class KafkaConsumerConfig {
             BackOff backOff = (retryCfg.getAttempts() > 0)
                     ? new FixedBackOff(retryCfg.getIntervalMs(), retryCfg.getAttempts() - 1)
                     : null; // attempts가 0이면 backOff 없이 즉시 리커버러(handler) 호출
-
-            // DLT 미사용 시 리커버러: 주입된 ConsumerErrorHandler를 호출
-            errorHandler = new DefaultErrorHandler((rec, ex) -> {
-                ErrorContext ctx = ErrorContext.from(rec, ex); // 에러 컨텍스트 생성
-                boolean consumedByHandler = handler.handleError(ctx); // 사용자 정의 핸들러 호출
+            ConsumerRecordRecoverer handlerFn = (rec, ex) -> {
+                ErrorContext ctx = ErrorContext.from(rec, ex);
+                boolean consumedByHandler = handler.handleError(ctx);
                 if (!consumedByHandler) {
-                    // 핸들러가 false를 반환하면 (오류를 소비하지 않음), 해당 레코드는 infra 레벨에서 폐기됨을 로그로 남김.
-                    // Spring Kafka의 DefaultErrorHandler는 이 Consumer가 false를 반환하면 해당 레코드를 ack하고 넘어감 (즉, 폐기).
                     log.warn("Record discarded by infra's DefaultErrorHandler after ConsumerErrorHandler returned false. Topic={}, Partition={}, Offset={}, Exception={}",
                             ctx.topic(), ctx.partition(), ctx.offset(), ex.getClass().getSimpleName());
                 }
-                // 여기서는 명시적으로 ack/nack을 호출하지 않음. DefaultErrorHandler의 기본 동작을 따름.
-                // ConsumerErrorHandler가 true를 반환하면, 오류가 처리된 것으로 간주하고 ack.
-                // ConsumerErrorHandler가 false를 반환하면, 오류가 처리되지 않은 것으로 간주하고 ack (메시지 손실 방지).
-            }, backOff);
+            };
+
+            // DLT 미사용 시 리커버러: 주입된 ConsumerErrorHandler를 호출
+            if (backOff != null) {
+                errorHandler = new DefaultErrorHandler(handlerFn, backOff);
+            } else {
+                errorHandler = new DefaultErrorHandler(handlerFn); // null-safe 생성자
+            }
 
             log.info("DLT disabled for Kafka consumers. Using ConsumerErrorHandler: '{}'. Total attempts={}, Interval={}ms. Non-retryable exceptions will bypass retries and call handler.",
                     handler.getClass().getSimpleName(),
@@ -262,8 +264,9 @@ public class KafkaConsumerConfig {
 
         // 구성된 errorHandler에 공통 재시도 불가 예외들 추가
         if (!notRetryables.isEmpty()) {
-            // Set<Class<? extends Exception>>를 Class[] 배열로 변환하여 추가
-            errorHandler.addNotRetryableExceptions(notRetryables.toArray(new Class[0]));
+            @SuppressWarnings("unchecked")
+            Class<? extends Exception>[] exceptionArray = notRetryables.toArray(new Class[0]);
+            errorHandler.addNotRetryableExceptions(exceptionArray);
             if (log.isDebugEnabled()) {
                 log.debug("Added the following non-retryable exceptions to DefaultErrorHandler: {}", notRetryables);
             }
@@ -271,5 +274,14 @@ public class KafkaConsumerConfig {
         factory.setCommonErrorHandler(errorHandler); // 팩토리에 공통 에러 핸들러 설정
 
         return factory;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Class<? extends Exception> castToExceptionClass(Class<?> clazz) {
+        if (!Exception.class.isAssignableFrom(clazz)) {
+            log.warn("Skipping non-Exception type: {}", clazz.getName());
+            throw new IllegalArgumentException("Not an Exception subclass: " + clazz.getName());
+        }
+        return (Class<? extends Exception>) clazz;
     }
 }

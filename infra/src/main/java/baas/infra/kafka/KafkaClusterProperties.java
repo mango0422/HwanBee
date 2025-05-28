@@ -1,13 +1,13 @@
+// C:\woori-workspace\final_project\HwanBee\infra\src\main\java\baas\infra\kafka\KafkaClusterProperties.java
 package baas.infra.kafka;
 
+import baas.infra.kafka.config.KafkaConsumerConfig;
+import baas.infra.kafka.config.KafkaProducerConfig;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
-import org.apache.kafka.common.serialization.StringDeserializer;
-import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
-import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
@@ -241,10 +241,10 @@ public class KafkaClusterProperties {
      * 이 설정은 Kafka ConsumerConfig의 {@code heartbeat.interval.ms}에 해당합니다.
      * 하트비트는 컨슈머가 활성 상태이며 메시지를 처리하고 있음을 나타냅니다.
      * 이 값은 {@code session.timeout.ms} 값보다 낮아야 하며, 일반적으로 {@code session.timeout.ms}의 1/3 수준으로 설정하는 것이 권장됩니다.
-     * 기본값은 10초입니다.
+     * 기본값은 3초입니다. (기존 10초에서 변경)
      * @see org.apache.kafka.clients.consumer.ConsumerConfig#HEARTBEAT_INTERVAL_MS_CONFIG
      */
-    private Duration heartbeatInterval = Duration.ofSeconds(10);
+    private Duration heartbeatInterval = Duration.ofSeconds(3); // Kafka 기본값 및 권장사항에 더 가깝게 조정
     /**
      * 컨슈머의 {@code poll()} 메소드 호출 간격의 최대 허용 시간(밀리초 단위)입니다.
      * 이 설정은 Kafka ConsumerConfig의 {@code max.poll.interval.ms}에 해당합니다.
@@ -265,21 +265,21 @@ public class KafkaClusterProperties {
     private int maxPollRecords = 500;
     /**
      * 컨슈머가 브로커로부터 데이터를 가져올 때 요청하는 최소 데이터 크기(바이트 단위)입니다.
-     * 이 설정은 Kafka ConsumerConfig의 {@code fetch.min.bytes}에 해당합니다. (정확한 프로퍼티명은 {@code fetch.min.bytes})
+     * 이 설정은 Kafka ConsumerConfig의 {@code fetch.min.bytes}에 해당합니다.
      * 브로커는 이 크기만큼의 데이터가 쌓이거나 {@code fetch.max.wait.ms} 시간이 경과할 때까지 컨슈머의 요청에 대한 응답을 지연시킵니다.
      * 이를 통해 불필요한 작은 요청들을 줄여 브로커의 부하를 낮추고 처리량을 향상시킬 수 있습니다.
      * 기본값은 1바이트입니다 (즉시 응답).
      * @see org.apache.kafka.clients.consumer.ConsumerConfig#FETCH_MIN_BYTES_CONFIG
      */
-    private int fetchMinBytes = 1; // Note: Correct Kafka property is ConsumerConfig.FETCH_MIN_BYTES_CONFIG
+    private int fetchMinBytes = 1;
     /**
      * 컨슈머가 {@code fetch.min.bytes} 만큼의 데이터가 쌓일 때까지 브로커에서 대기하는 최대 시간(밀리초 단위)입니다.
-     * 이 설정은 Kafka ConsumerConfig의 {@code fetch.max.wait.ms}에 해당합니다. (정확한 프로퍼티명은 {@code fetch.max.wait.ms})
+     * 이 설정은 Kafka ConsumerConfig의 {@code fetch.max.wait.ms}에 해당합니다.
      * 이 시간이 경과하면, {@code fetch.min.bytes}에 도달하지 못했더라도 브로커는 현재까지 수집된 데이터를 컨슈머에게 반환합니다.
      * 기본값은 500밀리초입니다.
      * @see org.apache.kafka.clients.consumer.ConsumerConfig#FETCH_MAX_WAIT_MS_CONFIG
      */
-    private Duration fetchMaxWait = Duration.ofMillis(500); // Note: Correct Kafka property is ConsumerConfig.FETCH_MAX_WAIT_MS_CONFIG
+    private Duration fetchMaxWait = Duration.ofMillis(500);
     /**
      * 컨슈머의 격리 수준(isolation level)을 설정합니다.
      * 이 설정은 Kafka ConsumerConfig의 {@code isolation.level}에 해당하며, 트랜잭션 메시지를 소비할 때 중요합니다.
@@ -311,14 +311,14 @@ public class KafkaClusterProperties {
         m.put(ProducerConfig.BATCH_SIZE_CONFIG, batchSize);
         m.put(ProducerConfig.LINGER_MS_CONFIG, lingerMs);
 
-        // 동적 client.id 생성
+        // 동적 client.id 생성 (사용자 정의 producer 맵에 client.id가 있으면 그것이 우선됨)
         m.put(ProducerConfig.CLIENT_ID_CONFIG, producerClientIdPrefix + "-" + System.nanoTime());
         m.put(ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, (int) producerDeliveryTimeout.toMillis());
         m.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, (int) producerRequestTimeout.toMillis());
         m.put(ProducerConfig.COMPRESSION_TYPE_CONFIG, compressionType);
 
         if (enableTransactions) {
-            // 트랜잭션 사용 시, transactional.id는 프로듀서 인스턴스별로 고유해야 함
+            // 트랜잭션 사용 시, transactional.id는 프로듀서 인스턴스별로 고유해야 함 (사용자 정의 producer 맵에 transactional.id가 있으면 그것이 우선됨)
             m.put(ProducerConfig.TRANSACTIONAL_ID_CONFIG, producerClientIdPrefix + "-tx-" + System.nanoTime());
             m.put(ProducerConfig.TRANSACTION_TIMEOUT_CONFIG, (int) transactionalTimeout.toMillis());
             m.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true); // 트랜잭션은 멱등성을 요구 (acks=all, retries>0, max.in.flight.requests.per.connection=1 또는 5(0.11.0.0+))
@@ -328,7 +328,7 @@ public class KafkaClusterProperties {
                 m.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
             }
         }
-        // 사용자가 정의한 추가 프로듀서 옵션 적용
+        // 사용자가 정의한 추가 프로듀서 옵션 적용 (기본값 또는 동적 생성 값보다 우선)
         m.putAll(producer);
         return m;
     }
@@ -348,10 +348,10 @@ public class KafkaClusterProperties {
     public Map<String, Object> buildConsumerConfigs() {
         Map<String, Object> m = new HashMap<>();
         m.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, String.join(",", bootstrapServers));
-        m.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
+        m.put(ConsumerConfig.GROUP_ID_CONFIG, groupId); // 이 값은 특정 컨슈머 구성 시 재정의될 가능성이 높음
         m.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, autoOffsetReset);
 
-        // 동적 client.id 생성
+        // 동적 client.id 생성 (사용자 정의 consumer 맵에 client.id가 있으면 그것이 우선됨)
         m.put(ConsumerConfig.CLIENT_ID_CONFIG, consumerClientIdPrefix + "-" + System.nanoTime());
         m.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, enableAutoCommit);
         m.put(ConsumerConfig.SESSION_TIMEOUT_MS_CONFIG, (int) sessionTimeout.toMillis());
@@ -369,20 +369,20 @@ public class KafkaClusterProperties {
             m.put(ConsumerConfig.ISOLATION_LEVEL_CONFIG, isolationLevel); // 사용자가 명시한 isolationLevel 사용
         }
 
-        // 사용자가 정의한 추가 컨슈머 옵션 적용
+        // 사용자가 정의한 추가 컨슈머 옵션 적용 (기본값 또는 동적 생성 값보다 우선)
         m.putAll(consumer);
         return m;
     }
 
     /**
-      * Kafka 컨슈머의 역직렬화 시 신뢰할 패키지/클래스의 FQCN 목록입니다.
-      * 기본값은 "baas.infra.kafka.model", "java.util", "java.lang", "java.time"입니다.
-      * 보안을 위해 반드시 DTO가 포함된 애플리케이션 전용 패키지로 오버라이드하는 것이 강력히 권장됩니다.
-      * 모든 패키지(\*)를 신뢰 대상으로 지정하면 보안 위험이 있으니 주의하세요.
-      * 이 목록은 Kafka 컨슈머의 JsonDeserializer 설정 시 사용됩니다.
-      */
+     * Kafka 컨슈머의 역직렬화 시 신뢰할 패키지/클래스의 FQCN 목록입니다.
+     * 기본값은 "baas.infra.kafka.model", "java.util", "java.lang", "java.time"입니다.
+     * 보안을 위해 반드시 DTO가 포함된 애플리케이션 전용 패키지로 오버라이드하는 것이 강력히 권장됩니다.
+     * 모든 패키지(\*)를 신뢰 대상으로 지정하면 보안 위험이 있으니 주의하세요.
+     * 이 목록은 Kafka 컨슈머의 JsonDeserializer 설정 시 사용됩니다.
+     */
     private List<String> consumerTrustedPackages = new ArrayList<>(List.of(
-            "baas.infra.kafka.model", // For CompensatableEvent etc. [cite: 61]
+            "baas.infra.kafka.model",
             "java.util",
             "java.lang",
             "java.time"
@@ -390,277 +390,79 @@ public class KafkaClusterProperties {
 
     // === Getter & Setter ===
 
-    /**
-     * DLT (Dead Letter Topic) 관련 설정을 반환합니다.
-     * @return {@link DltProperties} DLT 설정 객체
-     */
     public DltProperties getDlt() { return dlt; }
-
-    /**
-     * DLT (Dead Letter Topic) 관련 설정을 지정합니다.
-     * @param dlt DLT 설정 객체 ({@link DltProperties})
-     */
     public void setDlt(DltProperties dlt) { this.dlt = dlt; }
 
-    /**
-     * DLT 기능이 비활성화되었을 때 적용될 기본 재시도(back-off) 설정을 반환합니다.
-     * @return {@link DisabledRetryProperties} DLT 비활성화 시 재시도 설정 객체
-     */
     public DisabledRetryProperties getRetryDisabled() { return retryDisabled; }
     // No setter for retryDisabled as it's final and initialized in place.
 
-    /**
-     * 코드를 직접 수정하지 않고 YAML 등 외부 설정을 통해 동적으로 추가할,
-     * Kafka 메시지 처리 중 재시도해서는 안 되는 예외 클래스들의 FQCN(Fully Qualified Class Name) 목록을 반환합니다.
-     * @return 재시도 불가 예외 FQCN 목록 ({@code List<String>})
-     */
     public List<String> getNotRetryableExceptions() { return notRetryableExceptions; }
-    /**
-     * 재시도해서는 안 되는 예외 클래스들의 FQCN 목록을 설정합니다.
-     * @param notRetryableExceptions 재시도 불가 예외 FQCN 목록 ({@code List<String>})
-     */
     public void setNotRetryableExceptions(List<String> notRetryableExceptions) { this.notRetryableExceptions = notRetryableExceptions; }
 
-    /**
-     * Kafka 클러스터에 연결하기 위한 브로커 서버 목록을 반환합니다.
-     * @return 브로커 서버 목록 ({@code List<String>}, 예: "kafka1:9092,kafka2:9092")
-     */
     public List<String> getBootstrapServers() { return bootstrapServers; }
-    /**
-     * Kafka 클러스터에 연결하기 위한 브로커 서버 목록을 설정합니다.
-     * @param bootstrapServers 브로커 서버 목록 ({@code List<String>})
-     */
     public void setBootstrapServers(List<String> bootstrapServers) { this.bootstrapServers = bootstrapServers; }
 
-    /**
-     * 프로듀서의 메시지 전송 확인(acknowledgment) 수준을 반환합니다.
-     * @return 확인 수준 문자열 (예: "all", "1", "0")
-     */
     public String getAcks() { return acks; }
-    /**
-     * 프로듀서의 메시지 전송 확인(acknowledgment) 수준을 설정합니다.
-     * @param acks 확인 수준 문자열 (예: "all", "1", "0")
-     */
     public void setAcks(String acks) { this.acks = acks; }
 
-    /**
-     * 메시지 전송 실패 시 프로듀서의 자동 재시도 횟수를 반환합니다.
-     * @return 재시도 횟수 (int)
-     */
     public int getRetries() { return retries; }
-    /**
-     * 메시지 전송 실패 시 프로듀서의 자동 재시도 횟수를 설정합니다.
-     * @param retries 재시도 횟수 (int)
-     */
     public void setRetries(int retries) { this.retries = retries; }
 
-    /**
-     * 프로듀서가 한 번에 보낼 수 있는 데이터의 배치 크기(바이트 단위)를 반환합니다.
-     * @return 배치 크기 (int)
-     */
     public int getBatchSize() { return batchSize; }
-    /**
-     * 프로듀서가 한 번에 보낼 수 있는 데이터의 배치 크기(바이트 단위)를 설정합니다.
-     * @param batchSize 배치 크기 (int)
-     */
     public void setBatchSize(int batchSize) { this.batchSize = batchSize; }
 
-    /**
-     * 프로듀서가 배치를 브로커로 보내기 전에 추가적인 메시지를 기다리는 최대 시간(밀리초)을 반환합니다.
-     * @return linger 시간 (밀리초, int)
-     */
     public int getLingerMs() { return lingerMs; }
-    /**
-     * 프로듀서가 배치를 브로커로 보내기 전에 추가적인 메시지를 기다리는 최대 시간(밀리초)을 설정합니다.
-     * @param lingerMs linger 시간 (밀리초, int)
-     */
     public void setLingerMs(int lingerMs) { this.lingerMs = lingerMs; }
 
-    /**
-     * 컨슈머가 속할 그룹의 ID를 반환합니다.
-     * @return 컨슈머 그룹 ID (String)
-     */
     public String getGroupId() { return groupId; }
-    /**
-     * 컨슈머가 속할 그룹의 ID를 설정합니다.
-     * @param groupId 컨슈머 그룹 ID (String)
-     */
     public void setGroupId(String groupId) { this.groupId = groupId; }
 
-    /**
-     * 초기 오프셋이 없거나 현재 오프셋이 더 이상 존재하지 않을 때 컨슈머가 시작할 위치를 반환합니다.
-     * @return 초기 오프셋 위치 (String, 예: "earliest", "latest")
-     */
     public String getAutoOffsetReset() { return autoOffsetReset; }
-    /**
-     * 초기 오프셋이 없거나 현재 오프셋이 더 이상 존재하지 않을 때 컨슈머가 시작할 위치를 설정합니다.
-     * @param autoOffsetReset 초기 오프셋 위치 (String, 예: "earliest", "latest")
-     */
     public void setAutoOffsetReset(String autoOffsetReset) { this.autoOffsetReset = autoOffsetReset; }
 
-    /**
-     * 단일 Kafka 리스너 컨테이너에서 사용할 컨슈머 스레드의 동시 실행 개수를 반환합니다.
-     * @return 컨슈머 동시성 수 (int)
-     */
     public int getConsumerConcurrency() { return consumerConcurrency; }
-    /**
-     * 단일 Kafka 리스너 컨테이너에서 사용할 컨슈머 스레드의 동시 실행 개수를 설정합니다.
-     * @param consumerConcurrency 컨슈머 동시성 수 (int)
-     */
     public void setConsumerConcurrency(int consumerConcurrency) { this.consumerConcurrency = consumerConcurrency; }
 
-    /**
-     * Kafka 프로듀서가 트랜잭션을 사용할 때의 타임아웃 기간을 반환합니다.
-     * @return 트랜잭션 타임아웃 기간 ({@link Duration})
-     */
     public Duration getTransactionalTimeout() { return transactionalTimeout; }
-    /**
-     * Kafka 프로듀서가 트랜잭션을 사용할 때의 타임아웃 기간을 설정합니다.
-     * @param transactionalTimeout 트랜잭션 타임아웃 기간 ({@link Duration})
-     */
     public void setTransactionalTimeout(Duration transactionalTimeout) { this.transactionalTimeout = transactionalTimeout; }
 
-    /**
-     * Kafka 프로듀서의 트랜잭션 기능 활성화 여부를 반환합니다.
-     * @return 트랜잭션 활성화 시 {@code true}, 그렇지 않으면 {@code false}
-     */
     public boolean isEnableTransactions() { return enableTransactions; }
-    /**
-     * Kafka 프로듀서의 트랜잭션 기능 활성화 여부를 설정합니다.
-     * @param enableTransactions 트랜잭션 활성화 시 {@code true}, 그렇지 않으면 {@code false}
-     */
     public void setEnableTransactions(boolean enableTransactions) { this.enableTransactions = enableTransactions; }
 
-    /**
-     * 프로듀서에 적용할 추가적인 커스텀 Kafka 옵션 맵을 반환합니다.
-     * @return 프로듀서 커스텀 옵션 맵 ({@code Map<String, String>})
-     */
     public Map<String, String> getProducer() { return producer; }
-    /**
-     * 프로듀서에 적용할 추가적인 커스텀 Kafka 옵션 맵을 설정합니다.
-     * @param producer 프로듀서 커스텀 옵션 맵 ({@code Map<String, String>})
-     */
     public void setProducer(Map<String, String> producer) { this.producer = producer; }
 
-    /**
-     * 컨슈머에 적용할 추가적인 커스텀 Kafka 옵션 맵을 반환합니다.
-     * @return 컨슈머 커스텀 옵션 맵 ({@code Map<String, String>})
-     */
     public Map<String, String> getConsumer() { return consumer; }
-    /**
-     * 컨슈머에 적용할 추가적인 커스텀 Kafka 옵션 맵을 설정합니다.
-     * @param consumer 컨슈머 커스텀 옵션 맵 ({@code Map<String, String>})
-     */
     public void setConsumer(Map<String, String> consumer) { this.consumer = consumer; }
 
-    /**
-     * 프로듀서 클라이언트 ID의 접두사를 반환합니다. 실제 클라이언트 ID는 "접두사-System.nanoTime()" 형식으로 생성됩니다.
-     * @return 프로듀서 클라이언트 ID 접두사 (String)
-     */
     public String getProducerClientIdPrefix() { return producerClientIdPrefix; }
-    /**
-     * 프로듀서 클라이언트 ID의 접두사를 설정합니다.
-     * @param producerClientIdPrefix 프로듀서 클라이언트 ID 접두사 (String)
-     */
     public void setProducerClientIdPrefix(String producerClientIdPrefix) { this.producerClientIdPrefix = producerClientIdPrefix; }
 
-    /**
-     * 프로듀서의 메시지 전송에 대한 전체 타임아웃(Kafka ProducerConfig의 `delivery.timeout.ms`)을 반환합니다.
-     * @return 메시지 전송 전체 타임아웃 ({@link Duration})
-     */
     public Duration getProducerDeliveryTimeout() { return producerDeliveryTimeout; }
-    /**
-     * 프로듀서의 메시지 전송에 대한 전체 타임아웃을 설정합니다.
-     * @param producerDeliveryTimeout 메시지 전송 전체 타임아웃 ({@link Duration})
-     */
     public void setProducerDeliveryTimeout(Duration producerDeliveryTimeout) { this.producerDeliveryTimeout = producerDeliveryTimeout; }
 
-    /**
-     * 프로듀서가 Kafka 브로커로 요청을 보낸 후 응답을 기다리는 최대 시간(Kafka ProducerConfig의 `request.timeout.ms`)을 반환합니다.
-     * @return 요청 타임아웃 ({@link Duration})
-     */
     public Duration getProducerRequestTimeout() { return producerRequestTimeout; }
-    /**
-     * 프로듀서가 Kafka 브로커로 요청을 보낸 후 응답을 기다리는 최대 시간을 설정합니다.
-     * @param producerRequestTimeout 요청 타임아웃 ({@link Duration})
-     */
     public void setProducerRequestTimeout(Duration producerRequestTimeout) { this.producerRequestTimeout = producerRequestTimeout; }
 
-    /**
-     * 프로듀서가 전송하는 메시지의 압축 타입(Kafka ProducerConfig의 `compression.type`)을 반환합니다.
-     * @return 압축 타입 문자열 (예: "snappy", "gzip", "none")
-     */
     public String getCompressionType() { return compressionType; }
-    /**
-     * 프로듀서가 전송하는 메시지의 압축 타입을 설정합니다.
-     * @param compressionType 압축 타입 문자열 (예: "snappy", "gzip", "none")
-     */
     public void setCompressionType(String compressionType) { this.compressionType = compressionType; }
 
-    /**
-     * 컨슈머 클라이언트 ID의 접두사를 반환합니다. 실제 클라이언트 ID는 "접두사-System.nanoTime()" 형식으로 생성됩니다.
-     * @return 컨슈머 클라이언트 ID 접두사 (String)
-     */
     public String getConsumerClientIdPrefix() { return consumerClientIdPrefix; }
-    /**
-     * 컨슈머 클라이언트 ID의 접두사를 설정합니다.
-     * @param consumerClientIdPrefix 컨슈머 클라이언트 ID 접두사 (String)
-     */
     public void setConsumerClientIdPrefix(String consumerClientIdPrefix) { this.consumerClientIdPrefix = consumerClientIdPrefix; }
 
-    /**
-     * 컨슈머의 오프셋 자동 커밋 활성화 여부(Kafka ConsumerConfig의 `enable.auto.commit`)를 반환합니다.
-     * @return 자동 커밋 활성화 시 {@code true}, 수동 커밋 시 {@code false}
-     */
     public boolean isEnableAutoCommit() { return enableAutoCommit; }
-    /**
-     * 컨슈머의 오프셋 자동 커밋 활성화 여부를 설정합니다.
-     * @param enableAutoCommit 자동 커밋 활성화 시 {@code true}, 수동 커밋 시 {@code false}
-     */
     public void setEnableAutoCommit(boolean enableAutoCommit) { this.enableAutoCommit = enableAutoCommit; }
 
-    /**
-     * 컨슈머 세션 타임아웃(Kafka ConsumerConfig의 `session.timeout.ms`)을 반환합니다.
-     * @return 세션 타임아웃 ({@link Duration})
-     */
     public Duration getSessionTimeout() { return sessionTimeout; }
-    /**
-     * 컨슈머 세션 타임아웃을 설정합니다.
-     * @param sessionTimeout 세션 타임아웃 ({@link Duration})
-     */
     public void setSessionTimeout(Duration sessionTimeout) { this.sessionTimeout = sessionTimeout; }
 
-    /**
-     * 컨슈머 하트비트 간격(Kafka ConsumerConfig의 `heartbeat.interval.ms`)을 반환합니다.
-     * @return 하트비트 간격 ({@link Duration})
-     */
     public Duration getHeartbeatInterval() { return heartbeatInterval; }
-    /**
-     * 컨슈머 하트비트 간격을 설정합니다.
-     * @param heartbeatInterval 하트비트 간격 ({@link Duration})
-     */
     public void setHeartbeatInterval(Duration heartbeatInterval) { this.heartbeatInterval = heartbeatInterval; }
 
-    /**
-     * 컨슈머의 `poll()` 메소드 호출 간격의 최대 허용 시간(Kafka ConsumerConfig의 `max.poll.interval.ms`)을 반환합니다.
-     * @return 최대 `poll()` 호출 간격 ({@link Duration})
-     */
     public Duration getMaxPollInterval() { return maxPollInterval; }
-    /**
-     * 컨슈머의 `poll()` 메소드 호출 간격의 최대 허용 시간을 설정합니다.
-     * @param maxPollInterval 최대 `poll()` 호출 간격 ({@link Duration})
-     */
     public void setMaxPollInterval(Duration maxPollInterval) { this.maxPollInterval = maxPollInterval; }
 
-    /**
-     * 컨슈머가 단일 `poll()` 호출에서 반환받는 최대 레코드 수(Kafka ConsumerConfig의 `max.poll.records`)를 반환합니다.
-     * @return 최대 레코드 수 (int)
-     */
     public int getMaxPollRecords() { return maxPollRecords; }
-    /**
-     * 컨슈머가 단일 `poll()` 호출에서 반환받는 최대 레코드 수를 설정합니다.
-     * @param maxPollRecords 최대 레코드 수 (int)
-     */
     public void setMaxPollRecords(int maxPollRecords) { this.maxPollRecords = maxPollRecords; }
 
     /**
@@ -668,10 +470,6 @@ public class KafkaClusterProperties {
      * @return 최소 fetch 바이트 크기 (int)
      */
     public int getFetchMinBytes() { return fetchMinBytes; }
-    /**
-     * 컨슈머가 브로커로부터 데이터를 가져올 때 요청하는 최소 데이터 크기를 설정합니다.
-     * @param fetchMinBytes 최소 fetch 바이트 크기 (int)
-     */
     public void setFetchMinBytes(int fetchMinBytes) { this.fetchMinBytes = fetchMinBytes; }
 
     /**
@@ -679,23 +477,13 @@ public class KafkaClusterProperties {
      * @return 최대 fetch 대기 시간 ({@link Duration})
      */
     public Duration getFetchMaxWait() { return fetchMaxWait; }
-    /**
-     * 컨슈머가 `Workspace.min.bytes` 만큼의 데이터가 쌓일 때까지 브로커에서 대기하는 최대 시간을 설정합니다.
-     * @param fetchMaxWait 최대 fetch 대기 시간 ({@link Duration})
-     */
     public void setFetchMaxWait(Duration fetchMaxWait) { this.fetchMaxWait = fetchMaxWait; }
 
-    /**
-     * 컨슈머의 격리 수준(Kafka ConsumerConfig의 `isolation.level`)을 반환합니다.
-     * @return 격리 수준 문자열 (예: "read_committed", "read_uncommitted")
-     */
     public String getIsolationLevel() { return isolationLevel; }
-    /**
-     * 컨슈머의 격리 수준을 설정합니다.
-     * @param isolationLevel 격리 수준 문자열 (예: "read_committed", "read_uncommitted")
-     */
     public void setIsolationLevel(String isolationLevel) { this.isolationLevel = isolationLevel; }
 
+    public List<String> getConsumerTrustedPackages() { return consumerTrustedPackages; }
+    public void setConsumerTrustedPackages(List<String> consumerTrustedPackages) { this.consumerTrustedPackages = consumerTrustedPackages; }
 
     /**
      * DLT (Dead Letter Topic) 구성을 위한 세부 프로퍼티를 정의하는 내부 정적 클래스입니다.
@@ -725,9 +513,9 @@ public class KafkaClusterProperties {
          * DLT로 사용될 토픽이 Kafka AdminClient에 의해 자동으로 생성될 경우의 기본 복제 계수(Replication Factor)입니다.
          * 운영 환경에서는 브로커의 가용성을 고려하여 일반적으로 2 또는 3으로 설정합니다. (브로커 수 이상으로 설정 불가)
          * DLT 토픽이 이미 존재하면 이 설정은 무시됩니다.
-         * 기본값은 1입니다. (단일 노드 Kafka 환경에 적합)
+         * 기본값은 3입니다. (최소 3대의 브로커가 있는 클러스터에 권장됩니다. 브로커 수가 더 적은 경우 이 값을 재정의해야 합니다.)
          */
-        private short replicationFactor = 1;
+        private short replicationFactor = 3; // HA를 위한 기본값 변경
         /**
          * 메시지 처리 실패 시 DLT로 전송하기 전까지 시도할 최대 횟수입니다.
          * 이 횟수는 최초 시도를 포함한 총 시도 횟수입니다.
@@ -743,72 +531,22 @@ public class KafkaClusterProperties {
          */
         private long retryIntervalMs = 1000L;
 
-        /**
-         * DLT(Dead Letter Topic) 기능의 활성화 여부를 반환합니다.
-         * @return DLT 기능이 활성화되어 있으면 {@code true}, 그렇지 않으면 {@code false}.
-         */
         public boolean isEnabled() { return enabled; }
-        /**
-         * DLT(Dead Letter Topic) 기능의 활성화 여부를 설정합니다.
-         * @param enabled DLT 기능을 활성화하려면 {@code true}, 비활성화하려면 {@code false}.
-         */
         public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
-        /**
-         * DLT 토픽 이름에 사용될 접미사를 반환합니다.
-         * @return DLT 토픽 접미사 문자열.
-         */
         public String getTopicSuffix() { return topicSuffix; }
-        /**
-         * DLT 토픽 이름에 사용될 접미사를 설정합니다.
-         * @param topicSuffix DLT 토픽 접미사로 사용할 문자열.
-         */
         public void setTopicSuffix(String topicSuffix) { this.topicSuffix = topicSuffix; }
 
-        /**
-         * 자동 생성될 DLT 토픽의 기본 파티션 수를 반환합니다.
-         * @return DLT 토픽의 기본 파티션 수.
-         */
         public int getNumPartitions() { return numPartitions; }
-        /**
-         * 자동 생성될 DLT 토픽의 기본 파티션 수를 설정합니다.
-         * @param numPartitions DLT 토픽의 기본 파티션 수.
-         */
         public void setNumPartitions(int numPartitions) { this.numPartitions = numPartitions; }
 
-        /**
-         * 자동 생성될 DLT 토픽의 기본 복제 계수를 반환합니다.
-         * @return DLT 토픽의 기본 복제 계수.
-         */
         public short getReplicationFactor() { return replicationFactor; }
-        /**
-         * 자동 생성될 DLT 토픽의 기본 복제 계수를 설정합니다.
-         * @param replicationFactor DLT 토픽의 기본 복제 계수.
-         */
         public void setReplicationFactor(short replicationFactor) { this.replicationFactor = replicationFactor; }
 
-        /**
-         * 메시지 처리 실패 시 DLT로 전송하기 전까지의 최대 재시도 횟수를 반환합니다.
-         * 이 값은 최초 시도를 포함한 총 시도 횟수입니다.
-         * @return 최대 재시도 횟수.
-         */
         public long getRetryAttempts() { return retryAttempts; }
-        /**
-         * 메시지 처리 실패 시 DLT로 전송하기 전까지의 최대 재시도 횟수를 설정합니다.
-         * 최초 시도를 포함한 총 시도 횟수여야 합니다.
-         * @param retryAttempts 최대 재시도 횟수.
-         */
         public void setRetryAttempts(long retryAttempts) { this.retryAttempts = retryAttempts; }
 
-        /**
-         * 재시도 간의 대기 시간(밀리초 단위)을 반환합니다.
-         * @return 재시도 간 대기 시간(밀리초).
-         */
         public long getRetryIntervalMs() { return retryIntervalMs; }
-        /**
-         * 재시도 간의 대기 시간(밀리초 단위)을 설정합니다.
-         * @param retryIntervalMs 재시도 간 대기 시간(밀리초).
-         */
         public void setRetryIntervalMs(long retryIntervalMs) { this.retryIntervalMs = retryIntervalMs; }
     }
 
@@ -838,45 +576,10 @@ public class KafkaClusterProperties {
          */
         private long intervalMs = Duration.ofSeconds(1).toMillis();
 
-        /**
-         * DLT 비활성화 시 적용될 기본 재시도 횟수를 반환합니다. (최초 시도 포함)
-         * 0이면 BackOff(재시도) 기능이 비활성화됩니다.
-         * @return 기본 재시도 횟수.
-         */
         public long getAttempts() { return attempts; }
-        /**
-         * DLT 비활성화 시 적용될 기본 재시도 횟수를 설정합니다. (최초 시도 포함)
-         * @param attempts 기본 재시도 횟수. 0으로 설정 시 BackOff 비활성화.
-         */
         public void setAttempts(long attempts) { this.attempts = attempts; }
 
-        /**
-         * DLT 비활성화 시 적용될 기본 재시도 간격(밀리초)을 반환합니다.
-         * @return 기본 재시도 간격(밀리초).
-         */
         public long getIntervalMs() { return intervalMs; }
-        /**
-         * DLT 비활성화 시 적용될 기본 재시도 간격(밀리초)을 설정합니다.
-         * @param intervalMs 기본 재시도 간격(밀리초).
-         */
         public void setIntervalMs(long intervalMs) { this.intervalMs = intervalMs; }
-    }
-
-    /**
-     * Kafka 컨슈머의 역직렬화 시 신뢰할 패키지/클래스의 FQCN 목록을 반환합니다.
-     * 기본값은 "baas.infra.kafka.model", "java.util", "java.lang", "java.time"입니다.
-     * 보안을 위해 DTO가 포함된 애플리케이션 전용 패키지로 오버라이드하는 것이 권장됩니다.
-     * @return 신뢰할 패키지/클래스의 FQCN 목록
-     */
-    public List<String> getConsumerTrustedPackages() {
-        return consumerTrustedPackages;
-    }
-
-    /**
-     * Kafka 컨슈머의 역직렬화 시 신뢰할 패키지/클래스의 FQCN 목록을 설정합니다.
-     * @param consumerTrustedPackages 신뢰할 패키지/클래스의 FQCN 목록
-     */
-    public void setConsumerTrustedPackages(List<String> consumerTrustedPackages) {
-        this.consumerTrustedPackages = consumerTrustedPackages;
     }
 }

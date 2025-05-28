@@ -1,6 +1,8 @@
-baas.infra.config.ObjectMapperConfig
+baas.infra.kafka.config.KafkaProducerConfig
+baas.infra.kafka.config.KafkaConsumerConfig
+baas.infra.kafka.config.KafkaExceptionHandlersConfig
+baas.infra.kafka.config.KafkaCommonPropertiesConfig
 baas.infra.kafka.KafkaClusterProperties
-baas.infra.kafka.KafkaProducerConfig
-baas.infra.kafka.KafkaConsumerConfig
-baas.infra.kafka.KafkaExceptionHandlersConfig
+baas.infra.kafka.config.KafkaTopicConfig
+baas.infra.kafka.KafkaTopicProperties
 baas.infra.redis.RedisConfig

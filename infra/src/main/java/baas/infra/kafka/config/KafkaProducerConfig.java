@@ -1,10 +1,14 @@
-package baas.infra.kafka;
+package baas.infra.kafka.config;
 
 import baas.infra.core.CompensatableEventPublisher;
 import baas.infra.core.EventPublisher;
+import baas.infra.kafka.KafkaClusterProperties;
+import baas.infra.kafka.KafkaCompensatableEventPublisher;
+import baas.infra.kafka.KafkaEventPublisher;
 import baas.infra.kafka.exception.ProducerExceptionHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -112,7 +116,7 @@ public class KafkaProducerConfig {
      * {@code KafkaTemplate<String, Object>})을 찾아 주입합니다.
      * 메시지 발행 중 발생하는 예외는 주입된 {@link ProducerExceptionHandler}를 통해 처리됩니다.
      *
-     * @param tmpl                       메시지 전송에 사용될 {@link KafkaTemplate}. Spring이 컨텍스트에 맞는 적절한 타입의 템플릿을 주입합니다.
+     * @param objectKafkaTemplate 메시지 전송에 사용될 {@link KafkaTemplate}. Spring이 컨텍스트에 맞는 적절한 타입의 템플릿을 주입합니다.
      * (예: {@code KafkaTemplate<String, Object>} 또는 특정 타입 {@code KafkaTemplate<String, MyCustomType>})
      * @param producerExceptionHandler 프로듀서에서 메시지 발행 중 예외 발생 시 이를 처리하기 위한 핸들러.
      * @param <T>                        발행할 메시지 페이로드의 타입.
@@ -122,9 +126,9 @@ public class KafkaProducerConfig {
     public <T> EventPublisher<T> kafkaEventPublisher(
             // Spring이 주입 시점에 T 타입을 결정하여 적절한 KafkaTemplate<String, T>를 주입하려고 시도.
             // 대부분의 경우 KafkaTemplate<String, Object>가 주입될 것임.
-            KafkaTemplate<String, T> tmpl,
+            @Qualifier("kafkaTemplate") KafkaTemplate<String, Object> objectKafkaTemplate,
             ProducerExceptionHandler producerExceptionHandler) {
-        return new KafkaEventPublisher<>(tmpl, producerExceptionHandler);
+        return new KafkaEventPublisher<>(objectKafkaTemplate, producerExceptionHandler);
     }
 
     /**

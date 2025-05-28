@@ -160,8 +160,9 @@ public class RedisCacheManager implements CacheManagerAdapter { // CacheManagerA
      */
     @Override
     public <T> T get(String key, Class<T> clazz) {
+        Object value = null;
         try {
-            Object value = redisTemplate.opsForValue().get(key); // Redis에서 키에 해당하는 값 조회
+            value = redisTemplate.opsForValue().get(key);
             if (value == null) { // 값이 없으면 (키가 없거나 만료됨)
                 if (log.isTraceEnabled()) { // TRACE 레벨 로깅으로 변경 (조회 실패는 흔할 수 있으므로)
                     log.trace("Cache miss for key: '{}'", key);
@@ -179,11 +180,10 @@ public class RedisCacheManager implements CacheManagerAdapter { // CacheManagerA
             throw e;
         } catch (ClassCastException e) { // 타입 캐스팅 실패 예외 처리
             log.error("Failed to cast value for key='{}' to type '{}'. Actual type: '{}'. Error: {}",
-                    key, clazz.getName(), (redisTemplate.opsForValue().get(key) != null ? redisTemplate.opsForValue().get(key).getClass().getName() : "null"), e.getMessage(), e);
+                    key, clazz.getName(), (value != null ? value.getClass().getName() : "null"), e.getMessage(), e);
             throw e; // 캐스팅 예외도 전파
-        }
-        catch (Exception e) { // 그 외 Redis 작업 중 예외 처리 (SonarLint 지적 회피를 위해 NOSONAR 주석 제거 가능)
-            log.error("Failed to get key='{}' from Redis: {}",key, e.getMessage(), e);
+        } catch (Exception e) { // 그 외 Redis 작업 중 예외 처리 (SonarLint 지적 회피를 위해 NOSONAR 주석 제거 가능)
+            log.error("Failed to get key='{}' from Redis: {}", key, e.getMessage(), e);
             throw e;
         }
     }
