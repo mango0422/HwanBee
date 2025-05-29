@@ -144,10 +144,9 @@ public class KafkaProducerConfig {
      * 페이로드 타입은 {@code Object}로 지정되어 다양한 실제 페이로드 타입을 처리할 수 있습니다.
      */
     @Bean
-    public CompensatableEventPublisher<Object> kafkaCompensatableEventPublisher(
-            KafkaTemplate<String, Object> kafkaTemplate, // KafkaTemplate<String, Object> 타입을 명시적으로 주입받음
+    public <T> CompensatableEventPublisher<T> kafkaCompensatableEventPublisher(
+            KafkaTemplate<String, Object> kafkaTemplate,
             ProducerExceptionHandler handler) {
-        // KafkaCompensatableEventPublisher 생성자가 KafkaTemplate<String, Object>를 받으므로 캐스팅 불필요
         return new KafkaCompensatableEventPublisher<>(kafkaTemplate, handler);
     }
 }
