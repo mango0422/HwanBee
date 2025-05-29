@@ -142,6 +142,7 @@ public class KafkaProducerConfig {
      * @param handler                  프로듀서에서 메시지 발행 중 예외 발생 시 이를 처리하기 위한 핸들러.
      * @return {@link KafkaCompensatableEventPublisher<Object>} 인스턴스로, {@link CompensatableEventPublisher} 인터페이스를 구현합니다.
      * 페이로드 타입은 {@code Object}로 지정되어 다양한 실제 페이로드 타입을 처리할 수 있습니다.
+     * @param <T> 발행할 보상 가능한 이벤트 페이로드의 타입.
      */
     @Bean
     public <T> CompensatableEventPublisher<T> kafkaCompensatableEventPublisher(

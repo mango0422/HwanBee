@@ -65,14 +65,12 @@ public class KafkaCompensatableEventPublisher<T> implements CompensatableEventPu
      * 정의된 예외 처리 로직을 수행합니다.</p>
      *
      * @param topic    이벤트를 발행할 Kafka 토픽의 이름.
-     * @param sagaId   현재 진행 중인 사가 트랜잭션의 고유 식별자. 보상 흐름을 추적하는 데 사용됩니다.
-     * @param stepName 현재 사가 단계의 이름. 보상 로직이 어떤 단계를 대상으로 하는지 식별하는 데 사용됩니다.
      * @param payload  이벤트와 함께 전송될 실제 데이터 페이로드. 타입 {@code T}의 객체입니다.
      */
     @Override
-    public void publish(String topic, String sagaId, String stepName, T payload) {
+    public void publish(String topic, T payload) {
         // 보상 이벤트 객체 생성 (사가 ID, 단계명, 페이로드, 현재 시간 포함)
-        CompensatableEvent<T> event = new CompensatableEvent<>(sagaId, stepName, payload, LocalDateTime.now());
+        CompensatableEvent<T> event = new CompensatableEvent<>(payload, LocalDateTime.now());
         // KafkaTemplate을 사용하여 CompensatableEvent<T> 타입의 객체를 지정된 토픽으로 전송.
         // JsonSerializer가 객체를 JSON 문자열로 직렬화하며, 필요시 타입 정보를 포함할 수 있음.
         CompletableFuture<SendResult<String, Object>> future = kafkaTemplate.send(topic, event);
