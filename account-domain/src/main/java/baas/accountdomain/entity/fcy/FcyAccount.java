@@ -112,6 +112,24 @@ public class FcyAccount extends BaseTimeEntity {
 		this.withdrawalFeeRate = withdrawalFeeRate;
 	}
 
+	public void debit(BigDecimal amount) {
+		if (amount.signum() < 0) {
+			throw new IllegalArgumentException("출금액은 음수일 수 없습니다.");
+		}
+		if (this.balance.compareTo(amount) < 0) {
+			throw new IllegalArgumentException("출금액은 음수일 수 없습니다.");
+		}
+		this.balance = this.balance.subtract(amount);
+	}
+
+	public void credit(BigDecimal amount) {
+		if (amount.signum() < 0) {
+			throw new IllegalArgumentException("입금액은 음수일 수 없습니다.");
+		}
+		this.balance = this.balance.add(amount);
+	}
+
+
 	/**
 	 * 계좌 생성 시 상태 검증
 	 */
