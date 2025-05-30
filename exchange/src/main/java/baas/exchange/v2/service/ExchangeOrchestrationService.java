@@ -44,30 +44,27 @@ public class ExchangeOrchestrationService {
                         .fxRate(fxRate)
                         .status(ExchangeType.PENDING)
                 .build());
-        logState(exchangeId, EventType.KRW_DEBITED_STARTED, exchangeReqDto.krwAccount());
+        logState(exchangeId, EventType.KRW_DEBITED, exchangeReqDto.krwAccount());
 
 
 
         // 트랜잭션 : krw 차감
+        ExchangeEvent exchangeEvent = new ExchangeEvent(
+                exchangeId,
+                EventType.KRW_DEBITED,
+                exchangeReqDto.krwAccount(),
+                exchangeReqDto.fcyAccount(),
+                exchangeReqDto.krwAmount()
+        );
         try {
             krwAccountService.debit(exchangeReqDto.krwAccount(), exchangeReqDto.krwAmount());
             logState(exchangeId, EventType.KRW_DEBITED_FINISHED, exchangeReqDto.krwAccount());
 
             // 이벤트 발행 : fcy 적립 처리로
-            eventPublisher.publish("exchange-events", new ExchangeEvent(
-                    exchangeId,
-                    EventType.KRW_DEBITED_FINISHED,
-                    exchangeReqDto.krwAccount(), exchangeReqDto.fcyAccount(), exchangeReqDto.krwAmount()
-            ));
+            eventPublisher.publish("exchange-events", exchangeEvent);
         } catch (Exception ex) {
             logState(exchangeId, EventType.KRW_DEBIT_ERROR, ex.getMessage());
-            eventPublisher.publish("exchange-events-delayed", new ExchangeEvent(
-                    exchangeId,
-                    EventType.KRW_DEBITED,
-                    exchangeReqDto.krwAccount(),
-                    exchangeReqDto.fcyAccount(),
-                    exchangeReqDto.krwAmount()
-            ));
+            eventPublisher.publish("exchange-events-delayed", exchangeEvent);
         }
 
     }
