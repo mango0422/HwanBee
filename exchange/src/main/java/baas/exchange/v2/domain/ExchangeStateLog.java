@@ -4,11 +4,13 @@ import baas.common.domain.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Builder;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name= "exchange_state_log")
 @NoArgsConstructor(access= AccessLevel.PROTECTED)
+@Getter
 public class ExchangeStateLog extends BaseTimeEntity {
 
     @Id
