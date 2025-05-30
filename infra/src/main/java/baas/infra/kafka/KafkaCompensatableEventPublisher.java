@@ -2,91 +2,110 @@ package baas.infra.kafka;
 
 import baas.infra.core.CompensatableEventPublisher;
 import baas.infra.kafka.exception.ProducerExceptionHandler;
-import baas.infra.kafka.model.CompensatableEvent; // CompensatableEvent 모델 클래스 import
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 
+import java.lang.reflect.Field;
 import java.time.LocalDateTime;
-import java.util.concurrent.CompletableFuture; // 비동기 작업 처리를 위한 CompletableFuture import
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Kafka를 통해 보상 가능한 이벤트를 발행하는 구체적인 구현 클래스입니다.
+ * <p>
+ * Kafka를 통해 보상 가능한 이벤트를 직접 DTO 형태로 발행하는 구현 클래스입니다.
+ * 사가(Saga) 패턴 등 분산 트랜잭션에서 각 단계의 보상 이벤트를 Kafka로 전송할 때 사용합니다.
+ * </p>
  *
- * <p>이 클래스는 {@link CompensatableEventPublisher} 인터페이스를 구현하며,
- * 분산 트랜잭션의 사가(Saga) 패턴에서 특정 작업 단계의 실패에 대한 보상 로직을 트리거하기 위한
- * 보상 이벤트를 Apache Kafka로 발행하는 역할을 담당합니다.
- * 이벤트 발행 시 사용되는 {@link KafkaTemplate}의 값(value) 타입은 {@code Object}로 지정되어,
- * {@link org.springframework.kafka.support.serializer.JsonSerializer}를 통해 다양한 타입의 페이로드를
- * 유연하게 직렬화하고, 필요한 경우 타입 정보를 메시지 헤더에 포함시켜 컨슈머 측에서의 역직렬화를 용이하게 합니다.</p>
+ * <ul>
+ *   <li>이 구현체는 페이로드 객체(예: RemittanceCompensateEventDto)에 {@code timestamp} 필드를 자동으로 주입합니다.
+ *       (발행 시점에 값이 없다면 현재 시각을 할당)</li>
+ *   <li>메시지 발행 실패 시 정의된 {@link ProducerExceptionHandler}를 통해 예외를 처리하며,
+ *       timestamp 필드 주입 과정에서 발생하는 예외도 WARN 레벨로 로깅합니다.</li>
+ *   <li>{@link KafkaTemplate}의 value 타입은 {@code Object}로 설정되어 있으므로,
+ *       다양한 DTO 타입을 유연하게 처리할 수 있습니다.</li>
+ * </ul>
  *
- * <p>이벤트 발행은 비동기적으로 처리되며, 발행 성공 또는 실패 시 적절한 로깅 및 예외 처리가 수행됩니다.</p>
- *
- * @param <T> 발행할 이벤트의 페이로드 타입. 이 타입은 {@link CompensatableEvent}의 페이로드로 사용됩니다.
+ * @param <T> 발행할 이벤트 페이로드의 타입 (DTO).
  * @see CompensatableEventPublisher
- * @see CompensatableEvent
  * @see KafkaTemplate
  * @see ProducerExceptionHandler
  */
 public class KafkaCompensatableEventPublisher<T> implements CompensatableEventPublisher<T> {
 
-    private final Logger log = LoggerFactory.getLogger(this.getClass()); // 로깅을 위한 SLF4J Logger
-    // Kafka 메시지 발행을 위한 KafkaTemplate. 값 타입이 Object로 지정되어 다양한 페이로드 처리 가능
+    private final Logger log = LoggerFactory.getLogger(this.getClass());
     private final KafkaTemplate<String, Object> kafkaTemplate;
-    // 메시지 발행 실패 시 예외 처리를 담당하는 핸들러
     private final ProducerExceptionHandler producerExceptionHandler;
+    private static final ConcurrentHashMap<Class<?>, Field> fieldCache = new ConcurrentHashMap<>();
+
 
     /**
-     * 새로운 {@code KafkaCompensatableEventPublisher} 인스턴스를 생성합니다.
-     * 생성자를 통해 주입받는 {@link KafkaTemplate}의 값(value) 타입은 {@code KafkaTemplate<String, Object>}로,
-     * 이는 다양한 타입의 페이로드를 가진 {@link CompensatableEvent}를 {@link org.springframework.kafka.support.serializer.JsonSerializer}를
-     * 통해 효과적으로 처리하기 위함입니다.
-     *
-     * @param kafkaTemplate            메시지 전송에 사용될 {@link KafkaTemplate}. 값 타입이 {@code Object}로 지정된 인스턴스여야 합니다.
-     * @param producerExceptionHandler 프로듀서에서 메시지 발행 중 예외 발생 시 이를 처리하기 위한 핸들러.
+     * @param kafkaTemplate            메시지 전송에 사용될 KafkaTemplate (value 타입: Object)
+     * @param producerExceptionHandler 메시지 발행 중 예외 처리 핸들러
      */
-    public KafkaCompensatableEventPublisher(KafkaTemplate<String, Object> kafkaTemplate, // KafkaTemplate 주입 (값 타입: Object)
-                                            ProducerExceptionHandler producerExceptionHandler) { // 프로듀서 예외 핸들러 주입
+    public KafkaCompensatableEventPublisher(KafkaTemplate<String, Object> kafkaTemplate,
+                                            ProducerExceptionHandler producerExceptionHandler) {
         this.kafkaTemplate = kafkaTemplate;
         this.producerExceptionHandler = producerExceptionHandler;
     }
 
     /**
-     * 지정된 Kafka 토픽으로 보상 가능한 이벤트를 비동기 방식으로 발행합니다.
+     * 지정된 Kafka 토픽으로 보상 가능한 이벤트(DTO)를 비동기 발행합니다.
+     * <p>
+     * 발행 전, payload에 'timestamp' 필드가 존재하고 값이 비어 있으면 현재 시각(LocalDateTime.now())을 자동 할당합니다.
+     * 전송 결과는 비동기 콜백으로 처리되며, 성공/실패 여부에 따라 로그 및 예외처리를 수행합니다.
+     * </p>
      *
-     * <p>이 메소드는 {@link CompensatableEvent} 객체를 생성하여 Kafka로 전송합니다. 이 객체에는
-     * 사가 ID, 현재 사가 단계의 이름, 실제 이벤트 페이로드, 그리고 이벤트 생성 타임스탬프가 포함됩니다.
-     * 메시지 전송은 {@link KafkaTemplate#send(String, Object)}를 통해 비동기적으로 이루어지며,
-     * 전송 결과는 {@link CompletableFuture}를 통해 처리됩니다.</p>
-     *
-     * <p>전송 성공 시, 해당 이벤트의 토픽, 파티션, 오프셋 정보가 DEBUG 레벨로 로깅됩니다.
-     * 전송 실패 시, {@link ProducerExceptionHandler#handlePublishError(String, Object, Throwable)} 메소드가 호출되어
-     * 정의된 예외 처리 로직을 수행합니다.</p>
-     *
-     * @param topic    이벤트를 발행할 Kafka 토픽의 이름.
-     * @param payload  이벤트와 함께 전송될 실제 데이터 페이로드. 타입 {@code T}의 객체입니다.
+     * @param topic   이벤트를 발행할 Kafka 토픽명
+     * @param payload 발행할 이벤트 페이로드(DTO 객체)
      */
     @Override
     public void publish(String topic, T payload) {
-        // 보상 이벤트 객체 생성 (사가 ID, 단계명, 페이로드, 현재 시간 포함)
-        CompensatableEvent<T> event = new CompensatableEvent<>(payload, LocalDateTime.now());
-        // KafkaTemplate을 사용하여 CompensatableEvent<T> 타입의 객체를 지정된 토픽으로 전송.
-        // JsonSerializer가 객체를 JSON 문자열로 직렬화하며, 필요시 타입 정보를 포함할 수 있음.
-        CompletableFuture<SendResult<String, Object>> future = kafkaTemplate.send(topic, event);
+        injectTimestamp(payload);
 
-        // 비동기 전송 결과 처리
-        future.whenComplete((result, ex) -> { // 전송 완료 시 콜백 (성공 또는 실패)
-            if (ex != null) { // 전송 중 예외 발생 시
-                // 정의된 프로듀서 예외 핸들러를 통해 오류 처리
-                producerExceptionHandler.handlePublishError(topic, event, ex);
-            } else { // 전송 성공 시
-                // 성공 로그 기록 (토픽, 파티션, 오프셋 정보 포함)
-                log.debug("[Kafka CompensatableEvent] Sent to topic={} partition={} offset={}",
+        CompletableFuture<SendResult<String, Object>> future = kafkaTemplate.send(topic, payload);
+
+        future.whenComplete((result, ex) -> {
+            if (ex != null) {
+                producerExceptionHandler.handlePublishError(topic, payload, ex);
+            } else if (result != null) {
+                log.debug("[KafkaCompensatableEvent] Sent to topic={} partition={} offset={}",
                         topic,
                         result.getRecordMetadata().partition(),
                         result.getRecordMetadata().offset());
             }
         });
+    }
+
+    /**
+     * payload에 'timestamp' 필드가 있으면 자동으로 현재 시각을 할당합니다.
+     * (리플렉션 활용, 예외 발생 시 WARN 로그 남김)
+     */
+    private void injectTimestamp(T payload) {
+        Class<?> clazz = payload.getClass();
+        // 캐시에서 찾거나, 없으면 새로 리플렉션 -> 캐시
+        Field field = fieldCache.computeIfAbsent(clazz, c -> {
+            try {
+                Field f = c.getDeclaredField("timestamp");
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException e) {
+                log.debug("[CompensatableEventPublisher] DTO에 'timestamp' 필드가 없어 자동 할당을 생략합니다: type={}", payload.getClass().getName());
+                return null;
+            }
+        });
+        if (field != null){
+            try {
+                Object value = field.get(payload);
+                if (value == null){
+                    field.set(payload, LocalDateTime.now());
+                }
+            } catch (IllegalAccessException e) {
+                log.warn("[CompensatableEventPublisher] timestamp 자동 세팅 실패: 접근 불가: type={}", payload.getClass().getName(), e);
+            } catch (Exception e) {
+                log.warn("[CompensatableEventPublisher] timestamp 자동 세팅 중 예외 발생: type={}", payload.getClass().getName(), e);
+            }
+        }
     }
 }

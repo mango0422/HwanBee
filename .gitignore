@@ -55,3 +55,4 @@ test-account/
 log/
 *.txt
 **/*.txt
+infra-test/

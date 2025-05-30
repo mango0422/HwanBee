@@ -80,8 +80,7 @@ public class KafkaConsumerConfig {
      * @param objectMapper 메시지 역직렬화에 사용될 Jackson ObjectMapper 인스턴스
      * @param kafkaOps KafkaOperations 인스턴스
      */
-    public KafkaConsumerConfig(KafkaClusterProperties props,
-                               @Qualifier("kafkaTemplate") KafkaOperations<String, Object> kafkaOps, ObjectMapper objectMapper) {
+    public KafkaConsumerConfig(KafkaClusterProperties props, KafkaOperations<String, Object> kafkaOps, ObjectMapper objectMapper) {
         this.props = props;
         this.kafkaOps = kafkaOps;
         this.objectMapper = objectMapper; // JSON 직렬화/역직렬화에 사용될 ObjectMapper
