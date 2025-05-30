@@ -11,9 +11,7 @@ public interface CompensatableEventPublisher<T> {
      * 보상 가능한 이벤트를 지정된 토픽으로 발행합니다.
      *
      * @param topic 이벤트를 발행할 Kafka 토픽
-     * @param sagaId 현재 사가 트랜잭션의 고유 ID
-     * @param stepName 현재 사가 단계의 이름 (보상 시 특정 단계를 식별하기 위함)
      * @param payload 이벤트와 함께 전송될 실제 데이터 페이로드
      */
-    void publish(String topic, String sagaId, String stepName, T payload);
+    void publish(String topic, T payload);
 }

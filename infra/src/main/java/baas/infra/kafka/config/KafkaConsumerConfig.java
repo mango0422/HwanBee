@@ -11,7 +11,6 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -80,8 +79,7 @@ public class KafkaConsumerConfig {
      * @param objectMapper 메시지 역직렬화에 사용될 Jackson ObjectMapper 인스턴스
      * @param kafkaOps KafkaOperations 인스턴스
      */
-    public KafkaConsumerConfig(KafkaClusterProperties props,
-                               @Qualifier("kafkaTemplate") KafkaOperations<String, Object> kafkaOps, ObjectMapper objectMapper) {
+    public KafkaConsumerConfig(KafkaClusterProperties props, KafkaOperations<String, Object> kafkaOps, ObjectMapper objectMapper) {
         this.props = props;
         this.kafkaOps = kafkaOps;
         this.objectMapper = objectMapper; // JSON 직렬화/역직렬화에 사용될 ObjectMapper
@@ -94,7 +92,7 @@ public class KafkaConsumerConfig {
      * 값(value)의 타입은 {@code Object}로 지정되어, 다양한 타입의 메시지를 {@link org.springframework.kafka.support.serializer.JsonDeserializer}를 통해
      * 유연하게 처리할 수 있도록 합니다.
      *
-     * @return 구성된 {@link ConsumerFactory<String, Object>} 인스턴스.
+     * @return 구성된 {@param consumerFactory } 인스턴스.
      */
     @Bean
     public ConsumerFactory<String, Object> consumerFactory() {
@@ -159,7 +157,7 @@ public class KafkaConsumerConfig {
      * @param cf Kafka 컨슈머 팩토리 ({@link #consumerFactory()}에서 생성된 빈이 주입됨).
      * @param handlerProvider 애플리케이션에서 선택적으로 제공할 수 있는 {@link ConsumerErrorHandler} 빈을 가져오기 위한 {@link ObjectProvider}.
      * DLT가 비활성화되었을 때 사용됩니다.
-     * @return 구성된 {@link ConcurrentKafkaListenerContainerFactory<String, Object>} 인스턴스.
+     * @return 구성된 {@param kafkaListenerContainerFactory} 인스턴스. (키 타입: String, 값 타입: Object).
      */
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, Object> kafkaListenerContainerFactory(
