@@ -25,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *       timestamp 필드 주입 과정에서 발생하는 예외도 WARN 레벨로 로깅합니다.</li>
  *   <li>{@link KafkaTemplate}의 value 타입은 {@code Object}로 설정되어 있으므로,
  *       다양한 DTO 타입을 유연하게 처리할 수 있습니다.</li>
+ *   <li><b>성능 최적화를 위해 클래스별로 'timestamp' 필드 리플렉션 결과를 캐싱합니다.</b></li>
  * </ul>
  *
  * @param <T> 발행할 이벤트 페이로드의 타입 (DTO).
@@ -80,8 +81,12 @@ public class KafkaCompensatableEventPublisher<T> implements CompensatableEventPu
 
     /**
      * payload에 'timestamp' 필드가 있으면 자동으로 현재 시각을 할당합니다.
-     * (리플렉션 활용, 예외 발생 시 WARN 로그 남김)
+     * <p>
+     * - 클래스별로 'timestamp' 필드의 리플렉션 결과를 캐시하여 반복 비용을 줄입니다.
+     * - 필드가 존재하지 않거나 예외 발생 시 WARN 또는 DEBUG 레벨로 로깅합니다.
+     * </p>
      */
+
     private void injectTimestamp(T payload) {
         Class<?> clazz = payload.getClass();
         // 캐시에서 찾거나, 없으면 새로 리플렉션 -> 캐시
@@ -91,7 +96,7 @@ public class KafkaCompensatableEventPublisher<T> implements CompensatableEventPu
                 f.setAccessible(true);
                 return f;
             } catch (NoSuchFieldException e) {
-                log.debug("[CompensatableEventPublisher] DTO에 'timestamp' 필드가 없어 자동 할당을 생략합니다: type={}", payload.getClass().getName());
+                log.debug("[KafkaCompensatableEventPublisher] '{}에 'timestamp' 필드가 없어 자동 할당을 생략합니다: type={}", clazz.getName(), clazz.getName());
                 return null;
             }
         });
@@ -102,9 +107,9 @@ public class KafkaCompensatableEventPublisher<T> implements CompensatableEventPu
                     field.set(payload, LocalDateTime.now());
                 }
             } catch (IllegalAccessException e) {
-                log.warn("[CompensatableEventPublisher] timestamp 자동 세팅 실패: 접근 불가: type={}", payload.getClass().getName(), e);
+                log.warn("[KafkaCompensatableEventPublisher] timestamp 자동 세팅 실패: 접근 불가: type={}", clazz.getName(), e);
             } catch (Exception e) {
-                log.warn("[CompensatableEventPublisher] timestamp 자동 세팅 중 예외 발생: type={}", payload.getClass().getName(), e);
+                log.warn("[KafkaCompensatableEventPublisher] timestamp 자동 세팅 중 예외 발생: type={}", clazz.getName(), e);
             }
         }
     }
