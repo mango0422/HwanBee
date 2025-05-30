@@ -74,10 +74,8 @@ public class KafkaProducerConfig {
      * 설정값들(예: bootstrap servers, acks, retries, serializers 등)을 가져옵니다.
      * 기본적으로 메시지 키(key)는 {@link org.apache.kafka.common.serialization.StringSerializer}를 사용하고,
      * 메시지 값(value)은 {@link JsonSerializer}를 사용하여 Java 객체를 JSON 문자열로 직렬화합니다.
-     * 이 {@code ProducerFactory}는 이후 {@link KafkaTemplate}을 생성하는 데 사용됩니다.
      *
-     * @return 구성된 {@link ProducerFactory<String, Object>} 인스턴스.
-     * 키는 {@code String} 타입, 값은 {@code Object} 타입으로 지정되어 다양한 객체 전송이 가능합니다.
+     * @return 구성된 {@link ProducerFactory} 인스턴스 (키 타입: String, 값 타입: Object).
      */
     @Bean
     public ProducerFactory<String, Object> producerFactory() {
@@ -124,19 +122,15 @@ public class KafkaProducerConfig {
     }
 
     /**
-     * 사가(Saga) 패턴 등에서 사용되는 보상 가능한 이벤트를 Kafka로 발행하기 위한
-     * {@link CompensatableEventPublisher}의 구현체인 {@link KafkaCompensatableEventPublisher}를 빈으로 등록합니다.
-     * {@link KafkaCompensatableEventPublisher}의 생성자는 명시적으로 {@code KafkaTemplate<String, Object>}를 요구하도록
-     * 수정되었으므로 (또는 그렇게 가정하고), 여기서는 해당 타입의 {@code KafkaTemplate} 빈을 직접 주입받습니다.
-     * 이를 통해 {@link baas.infra.kafka.model.CompensatableEvent} 객체를 발행하며, 이 객체는 다양한 타입의 페이로드를 포함할 수 있습니다.
-     * 메시지 발행 중 발생하는 예외는 주입된 {@link ProducerExceptionHandler}를 통해 처리됩니다.
+     * 보상 이벤트를 Kafka로 발행하기 위한 {@link CompensatableEventPublisher}의 구현체인
+     * {@link KafkaCompensatableEventPublisher}를 빈으로 등록합니다.
+     * 이 구현체는 페이로드 객체(DTO)에 'timestamp' 필드가 존재할 경우 자동으로 현재 시각을 주입합니다.
+     * 메시지 발행 중 예외는 주입된 {@link ProducerExceptionHandler}를 통해 처리됩니다.
      *
-     * @param kafkaTemplate            보상 가능한 이벤트 객체 ({@link baas.infra.kafka.model.CompensatableEvent}) 전송에 사용될
-     * {@code KafkaTemplate<String, Object>} 타입의 빈.
-     * @param handler                  프로듀서에서 메시지 발행 중 예외 발생 시 이를 처리하기 위한 핸들러.
-     * @return {@link KafkaCompensatableEventPublisher<Object>} 인스턴스로, {@link CompensatableEventPublisher} 인터페이스를 구현합니다.
-     * 페이로드 타입은 {@code Object}로 지정되어 다양한 실제 페이로드 타입을 처리할 수 있습니다.
-     * @param <T> 발행할 보상 가능한 이벤트 페이로드의 타입.
+     * @param kafkaTemplate Kafka 메시지 전송에 사용될 KafkaTemplate
+     * @param handler       메시지 발행 중 예외 처리 핸들러
+     * @param <T>           발행할 보상 이벤트 페이로드의 타입
+     * @return {@link KafkaCompensatableEventPublisher}
      */
     @Bean
     public <T> CompensatableEventPublisher<T> kafkaCompensatableEventPublisher(
