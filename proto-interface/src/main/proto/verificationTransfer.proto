@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+option java_package = "baas.grpc.account.verification";
+option java_outer_classname = "VerificationTransferProto";
+option java_multiple_files = true;
+
+service VerificationTransferService {
+  rpc SendTransfer(TransferRequest) returns (TransferResponse);
+  rpc GetStatus(StatusRequest) returns (StatusResponse);
+}
+
+message TransferRequest {
+  string transaction_id = 1;
+  string from_account = 2;             // 은행 계좌
+  string to_account = 3;               // 사용자 계좌
+  string currency = 4;                 // KRW, USD
+  string request_datetime   = 6;  // 요청 시간
+  string amount = 5;                   // 1.00, 0.01
+  string memo = 7;                     // 인증번호: 123
+}
+
+message TransferResponse {
+  bool success = 1;
+  string message = 2;
+  string reference = 3;                // 송금 참조번호
+  string error = 4;                    // 에러 메시지
+}
+
+message StatusRequest {
+  string transaction_id = 1;
+}
+
+message StatusResponse {
+  string status = 1;                   // PENDING, COMPLETED, FAILED
+  string message = 2;
+}
