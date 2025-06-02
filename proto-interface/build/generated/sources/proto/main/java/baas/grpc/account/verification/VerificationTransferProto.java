@@ -47,7 +47,7 @@ public final class VerificationTransferProto {
       "rRequest\022\026\n\016transaction_id\030\001 \001(\t\022\024\n\014from" +
       "_account\030\002 \001(\t\022\022\n\nto_account\030\003 \001(\t\022\020\n\010cu" +
       "rrency\030\004 \001(\t\022\030\n\020request_datetime\030\006 \001(\t\022\016" +
-      "\n\006amount\030\005 \001(\t\022\014\n\004memo\030\007 \001(\t\"V\n\020Transfer" +
+      "\n\006amount\030\005 \001(\003\022\014\n\004memo\030\007 \001(\t\"V\n\020Transfer" +
       "Response\022\017\n\007success\030\001 \001(\010\022\017\n\007message\030\002 \001" +
       "(\t\022\021\n\treference\030\003 \001(\t\022\r\n\005error\030\004 \001(\t\"\'\n\r" +
       "StatusRequest\022\026\n\016transaction_id\030\001 \001(\t\"1\n" +

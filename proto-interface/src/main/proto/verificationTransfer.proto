@@ -15,7 +15,7 @@ message TransferRequest {
   string to_account = 3;               // 사용자 계좌
   string currency = 4;                 // KRW, USD
   string request_datetime   = 6;  // 요청 시간
-  string amount = 5;                   // 1.00, 0.01
+  int64 amount = 5;                   // 1.00, 0.01
   string memo = 7;                     // 인증번호: 123
 }
 
