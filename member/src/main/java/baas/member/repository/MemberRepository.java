@@ -1,6 +1,7 @@
-package baas.customer.member.repository;
+package baas.member.repository;
 
-import baas.customer.member.domain.Member;
+
+import baas.member.domain.Member;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

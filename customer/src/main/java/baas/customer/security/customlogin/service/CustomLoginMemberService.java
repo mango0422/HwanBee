@@ -2,9 +2,11 @@ package baas.customer.security.customlogin.service;
 
 
 import baas.common.error.BaseErrorException;
-import baas.customer.member.domain.Member;
+
 import baas.customer.member.exception.MemberErrorCode;
-import baas.customer.member.repository.MemberRepository;
+
+import baas.member.domain.Member;
+import baas.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;

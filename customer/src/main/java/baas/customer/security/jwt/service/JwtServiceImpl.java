@@ -1,20 +1,19 @@
 package baas.customer.security.jwt.service;
 
 import baas.common.error.BaseErrorException;
-import baas.common.response.SuccessResponse;
-import baas.customer.member.domain.Member;
+
 import baas.customer.member.dto.response.MemberLoginResDto;
 import baas.customer.member.exception.MemberErrorCode;
-import baas.customer.member.repository.MemberRepository;
 import baas.customer.security.config.JwtConfig;
 
+import baas.member.domain.Member;
+import baas.member.repository.MemberRepository;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;

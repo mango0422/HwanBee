@@ -1,8 +1,9 @@
 package baas.customer.member.dto.response;
 
-import baas.customer.member.domain.KycStatus;
-import baas.customer.member.domain.LegalType;
-import baas.customer.member.domain.Member;
+
+import baas.member.domain.KycStatus;
+import baas.member.domain.LegalType;
+import baas.member.domain.Member;
 
 public record MemberInfoResDto(
 
