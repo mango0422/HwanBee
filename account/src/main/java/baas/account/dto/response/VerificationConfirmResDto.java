@@ -39,23 +39,17 @@ public record VerificationConfirmResDto(
 	/**
 	 * 인증 성공 응답 생성
 	 */
-	public static VerificationConfirmResDto success(String accountNumber,
-		String accountStatus,
-		String currencyCode,
-		String productCode,
-		LocalDate openDate,
-		LocalDate maturityDate,
-		String accountType) {
+	public static VerificationConfirmResDto success(AccountInfoDto accountInfo, String message) {
 		return new VerificationConfirmResDto(
 			true,
-			accountNumber,
-			accountStatus,
-			currencyCode,
-			productCode,
-			openDate,
-			maturityDate,
-			accountType,
-			"인증이 완료되었습니다."
+			accountInfo.accountNumber(),
+			accountInfo.accountStatus(),
+			accountInfo.currencyCode(),
+			accountInfo.productCode(),
+			accountInfo.openDate(),
+			accountInfo.maturityDate(),
+			accountInfo.accountType(),
+			message
 		);
 	}
 

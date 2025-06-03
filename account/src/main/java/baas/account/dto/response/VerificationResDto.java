@@ -1,6 +1,6 @@
 package baas.account.dto.response;
 
-import baas.account.entity.VerificationStatus;
+import baas.accountdomain.entity.common.VerificationStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "1원 인증 요청 응답 DTO")
