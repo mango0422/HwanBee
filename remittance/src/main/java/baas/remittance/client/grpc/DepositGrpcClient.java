@@ -1,25 +1,27 @@
 package baas.remittance.client.grpc;
 
-import baas.grpc.account.deposit.DepositRequest;
-import baas.grpc.account.deposit.DepositResponse;
-import baas.grpc.account.deposit.DepositServiceGrpc;
+import baas.grpc.account.deposit.*;
 import baas.remittance.global.exception.GrpcClientErrorHandler;
-import baas.remittance.global.exception.RemittanceException;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
+import java.time.Duration;
+
+import static baas.remittance.client.grpc.GrpcClientHelper.toMinorUnit;
+import static java.util.concurrent.TimeUnit.SECONDS;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class DepositGrpcClient {
-    private final DepositServiceGrpc.DepositServiceBlockingStub stub;
+    private final DepositServiceGrpc.DepositServiceFutureStub stub;
 
     public DepositResponse deposit(String txId, String toAccount, BigDecimal amount) {
-        long amountInt = amount.multiply(BigDecimal.valueOf(100)).longValue();
+        long amountInt = toMinorUnit(amount);
         var req = DepositRequest.newBuilder()
                 .setTransactionId(txId)
                 .setAccountNumber(toAccount)
@@ -27,17 +29,36 @@ public class DepositGrpcClient {
                 .build();
 
         // gRPC 호출
-        try{
-            log.info("[DepositGrpcClient] Sending DepositRequest: txId={}", txId);
-            DepositResponse resp = stub.deposit(req);
-            log.info("[DepositGrpcClient] Received DepositResponse: txId={}, success={}", txId, resp.getSuccess());
-            if (!resp.getSuccess()) {
-                throw new RemittanceException.DuplicateTransactionException();
-            }
-            return resp;
-        } catch (StatusRuntimeException e) {
-            log.error("[DepositGrpcClient] gRPC 호출 실패: txId={}, toAccount={}, error={}", txId, toAccount, e.getMessage(), e);
-            throw GrpcClientErrorHandler.map(e, true);
-        }
+        log.info("[DepositGrpcClient] Sending DepositRequest: txId={}", txId);
+
+        return GrpcClientHelper.unarySync(
+                () -> stub.withDeadlineAfter(3, SECONDS).deposit(req),
+                DepositResponse::getSuccess,
+                e -> e instanceof StatusRuntimeException sre
+                        ? GrpcClientErrorHandler.map(sre, true)
+                        : e,
+                Duration.ofSeconds(3),
+                2
+        );
+    }
+
+    public Mono<CompensateDepositResponse> compensate(String txId, String to, BigDecimal amount) {
+        var req = CompensateDepositRequest.newBuilder()
+                .setTransactionId(txId)
+                .setAccountNumber(to)
+                .setAmount(toMinorUnit(amount))
+                .build();
+
+        return GrpcClientHelper.unary(
+                () -> stub.withDeadlineAfter(3, SECONDS).compensateDeposit(req),
+                CompensateDepositResponse::getSuccess,
+                this::mapError,
+                Duration.ofSeconds(3), 2);
+    }
+
+    private Throwable mapError(Throwable t) {
+        return t instanceof StatusRuntimeException sre
+                ? GrpcClientErrorHandler.map(sre, true)
+                : t;
     }
 }

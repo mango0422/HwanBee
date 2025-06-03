@@ -1,26 +1,28 @@
 package baas.remittance.client.grpc;
 
-import baas.grpc.account.withdrawal.WithdrawRequest;
-import baas.grpc.account.withdrawal.WithdrawResponse;
-import baas.grpc.account.withdrawal.WithdrawServiceGrpc;
+import baas.grpc.account.withdrawal.*;
 import baas.remittance.global.exception.GrpcClientErrorHandler;
-import baas.remittance.global.exception.RemittanceException;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
+import java.time.Duration;
+
+import static baas.remittance.client.grpc.GrpcClientHelper.toMinorUnit;
+import static java.util.concurrent.TimeUnit.SECONDS;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class WithdrawGrpcClient {
-    private final WithdrawServiceGrpc.WithdrawServiceBlockingStub stub;
+    private final WithdrawServiceGrpc.WithdrawServiceFutureStub stub;
 
     public WithdrawResponse withdraw(String txId, String fromAccount, BigDecimal amount){
         // amount 값을 100을 곱해서 int64로 변환
-        long amountInt = amount.multiply(BigDecimal.valueOf(100)).longValue();
+        long amountInt = toMinorUnit(amount);
         var req = WithdrawRequest.newBuilder()
                 .setTransactionId(txId)
                 .setAccountNumber(fromAccount)
@@ -28,17 +30,36 @@ public class WithdrawGrpcClient {
                 .build();
 
         // gRPC 호출
-        try{
-            log.info("[WithdrawGrpcClient] Sending WithdrawRequest: txId={}", txId);
-            WithdrawResponse resp = stub.withdraw(req);
-            log.info("[WithdrawGrpcClient] Received WithdrawResponse: txId={}, success={}", txId, resp.getSuccess());
-            if (!resp.getSuccess()) {
-                throw new RemittanceException.DuplicateTransactionException();
-            }
-            return resp;
-        } catch (StatusRuntimeException e){
-            log.error("[WithdrawGrpcClient] gRPC 호출 실패: txId={}, account={}, error={}", txId, fromAccount, e.getMessage(), e);
-            throw GrpcClientErrorHandler.map(e, true);
-        }
+        log.info("[WithdrawGrpcClient] Sending WithdrawRequest: txId={}", txId);
+
+        return GrpcClientHelper.unarySync(
+                () -> stub.withDeadlineAfter(3, SECONDS).withdraw(req),
+                WithdrawResponse::getSuccess,
+                e -> e instanceof StatusRuntimeException sre
+                        ? GrpcClientErrorHandler.map(sre, true)
+                        : e,
+                Duration.ofSeconds(3),
+                2
+        );
+    }
+
+    public Mono<CompensateWithdrawResponse> compensate(String txId, String from, BigDecimal amount) {
+        var req = CompensateWithdrawRequest.newBuilder()
+                .setTransactionId(txId)
+                .setAccountNumber(from)
+                .setAmount(GrpcClientHelper.toMinorUnit(amount))
+                .build();
+
+        return GrpcClientHelper.unary(
+                () -> stub.withDeadlineAfter(3, SECONDS).compensateWithdraw(req),   // ★ proto 이름 유의
+                CompensateWithdrawResponse::getSuccess,
+                this::mapError,
+                Duration.ofSeconds(3), 2);
+    }
+
+    private Throwable mapError(Throwable t) {
+        return t instanceof StatusRuntimeException sre
+                ? GrpcClientErrorHandler.map(sre, true)
+                : t;
     }
 }

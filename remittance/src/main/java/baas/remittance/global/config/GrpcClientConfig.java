@@ -24,14 +24,14 @@ public class GrpcClientConfig {
             @Value("${spring.grpc.deposit.port}") int port) {
         this.depositChannel = ManagedChannelBuilder
                 .forAddress(host, port)
-                .usePlaintext() // TODO: mTLS로 전환 예정
+                .usePlaintext()
                 .build();
         return this.depositChannel;
     }
 
     @Bean
-    public DepositServiceGrpc.DepositServiceBlockingStub depositBlockStub(ManagedChannel depositChannel) {
-        return DepositServiceGrpc.newBlockingStub(depositChannel);
+    public DepositServiceGrpc.DepositServiceFutureStub depositBlockStub(ManagedChannel depositChannel) {
+        return DepositServiceGrpc.newFutureStub(depositChannel);
     }
 
     @Bean
@@ -40,14 +40,14 @@ public class GrpcClientConfig {
             @Value("${spring.grpc.withdraw.port}") int port) {
         this.withdrawChannel = ManagedChannelBuilder
                 .forAddress(host, port)
-                .usePlaintext() // TODO: mTLS로 전환 예정
+                .usePlaintext()
                 .build();
         return this.withdrawChannel;
     }
 
     @Bean
-    public WithdrawServiceGrpc.WithdrawServiceBlockingStub withdrawBlockStub(ManagedChannel withdrawChannel) {
-        return WithdrawServiceGrpc.newBlockingStub(withdrawChannel);
+    public WithdrawServiceGrpc.WithdrawServiceFutureStub withdrawBlockStub(ManagedChannel withdrawChannel) {
+        return WithdrawServiceGrpc.newFutureStub(withdrawChannel);
     }
 
     @PreDestroy
