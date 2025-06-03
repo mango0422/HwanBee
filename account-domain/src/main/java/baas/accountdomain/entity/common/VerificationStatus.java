@@ -1,4 +1,4 @@
-package baas.account.entity;
+package baas.accountdomain.entity.common;
 
 public enum VerificationStatus {
 	//PENDING, VERIFIED, FAILED, EXPIRED
