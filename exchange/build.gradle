@@ -26,7 +26,10 @@ dependencies {
     //feign
     implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
     implementation group: 'io.github.openfeign', name: 'feign-gson', version: '11.0'
+    implementation project(':account-domain')
     implementation project(':common')
+    implementation project(':infra')
+    implementation 'org.springframework.kafka:spring-kafka'
 
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
