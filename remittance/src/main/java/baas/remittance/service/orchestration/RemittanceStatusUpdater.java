@@ -1,44 +1,48 @@
 package baas.remittance.service.orchestration;
 
 import baas.infra.core.CacheManagerAdapter;
-import baas.infra.core.EventPublisher;
-import baas.remittance.service.event.RemittanceEvent;
+import baas.remittance.config.RemittanceProperties;
 import baas.remittance.entity.RemittanceStatus;
 import baas.remittance.entity.RemittanceTransaction;
 import baas.remittance.repository.RemittanceTransactionRepository;
-import baas.remittance.service.RemittanceService;
-import baas.remittance.service.event.RemittanceLog;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-
-import java.math.BigDecimal;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
 public class RemittanceStatusUpdater {
+    Logger log = LoggerFactory.getLogger(RemittanceStatusUpdater.class);
 
-    private final CacheManagerAdapter cache;
-    private final EventPublisher<RemittanceEvent> publisher;
     private final RemittanceTransactionRepository repo;
-    private final RemittanceService remittanceService;
+    private final CacheManagerAdapter cache;
+    private final RemittanceProperties props;
 
-    public void changeStatus(String txId, RemittanceStatus next, String stepName, BigDecimal amount) {
+    @Transactional
+    public void advance(String txId, StepEvent event) {
+
         RemittanceTransaction tx = repo.findById(txId).orElseThrow();
-        switch (next) {
-            case WITHDRAWN -> tx.updateWithdrawal("wd-" + txId);
-            case DEPOSITED -> tx.updateDeposit("dp-" + txId);
-            default -> throw new IllegalArgumentException("Unsupported Status");
+        RemittanceStatus prev = tx.getStatus();
+        RemittanceStatus next = tx.getStatus().next(event);
+        if(prev == next){
+            log.debug("duplicate status update for txId={} event={}", txId, event);
+            return; // 중복 상태 업데이트 방지
         }
-        cache.put("orchestration:" + txId + ":status", next.name(), 600);
-        publisher.publish("remittance.status",
-                new RemittanceEvent(txId, stepName, tx.getFromAccountNumber(), tx.getToAccountNumber(), amount));
-    }
+        tx.updateStatus(next);
+        repo.save(tx);
 
-    public void markWithdrawn(String txId, BigDecimal amount) {
-        remittanceService.updateWithdrawalInfo(txId, "wd-" + txId);
-        // Redis 상태 저장
-        cache.put("orchestration:" + txId + ":status", RemittanceStatus.WITHDRAWN.name(), 600);
-        // Kafka 이벤트 발행
-        publisher.publish("remittance.status", new RemittanceEvent(txId, "WITHDRAWN", null, null, amount));
+        log.info(
+                "[StatusUpdater][{}] {} → {} (trigger: {})",
+                txId, prev.name(), next.name(), event.name()
+        );
+
+        cache.put(
+                "orchestration:%s:status".formatted(txId),
+                next.name(),
+                props.getStatusCacheTtl().getSeconds());
+                log.debug("[StatusUpdate][{}] Cached status: {} (ttl={}s",
+                        txId, next.name(), props.getStatusCacheTtl().getSeconds());
     }
 }

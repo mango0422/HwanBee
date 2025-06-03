@@ -34,12 +34,6 @@ public class RemittanceTransaction extends BaseTimeEntity {
     @Builder.Default
     private RemittanceStatus status = RemittanceStatus.PENDING;
 
-    @Column(nullable = false)
-    private AuthType authType;
-
-    @Column(nullable = false)
-    private boolean authVerified;
-
     private String withdrawalId;
 
     private String depositId;
@@ -60,6 +54,10 @@ public class RemittanceTransaction extends BaseTimeEntity {
     public void updateDeposit(String depositId) {
         this.depositId = depositId;
         this.status = RemittanceStatus.DEPOSITED;
+    }
+
+    public void updateStatus(RemittanceStatus status) {
+        this.status = status;
     }
 
     public void markAsFailed(String errorMessage) {
