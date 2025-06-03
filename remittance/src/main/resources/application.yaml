@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   # --- 데이터베이스 설정 -----------------------------------
   datasource:
     url: jdbc:mysql://${SPRING_DATASOURCE_MYSQL_HOST}:${SPRING_DATASOURCE_MYSQL_PORT}/${SPRING_DATASOURCE_MYSQL_DATABASE}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
@@ -14,13 +16,15 @@ spring:
       hibernate:
         format_sql: true
   kafka:
-    producer:
-      transaction-id-prefix: remittance-tx-
+    consumer:
+      enable-auto-commit: false
+    listener:
+      ack-mode: RECORD
   data:
     redis:
-#      host: ${infra.redis.host}
-#      port: ${infra.redis.port}
-#      database: ${infra.redis.database}
+      host: ${infra.redis.host}
+      port: ${infra.redis.port}
+      database: ${infra.redis.database}
       cluster:
         nodes: ${REDIS_CLUSTER_NODES:localhost:6379}
         max-redirects: ${REDIS_CLUSTER_MAX_REDIRECTS:3}
@@ -29,6 +33,8 @@ spring:
     redis:
       flush-mode: on-save      # 매 요청마다 Redis에 저장
       namespace: myapp:sess
+  main:
+    web-application-type: servlet
 
   # --- gRPC 클라이언트 엔드포인트 --------------------------
   grpc:
@@ -42,10 +48,13 @@ spring:
 infra:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    enable-transactions: ${KAFKA_TRANSACTIONS_ENABLED:true}
     transactional-timeout: ${KAFKA_TRANSACTION_TIMEOUT:10000}s
     producer-client-id-prefix: remittance
-#  redis:
-#    host: ${REDIS_HOST:localhost}
-#    port: ${REDIS_PORT:6379}
-#    database: 0
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    database: 0
+
+remittance:
+  idempotency-ttl: 10m
+  status-cache-ttl: 5m
