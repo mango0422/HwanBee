@@ -104,20 +104,10 @@ public interface TransferRequestOrBuilder extends
    * 1.00, 0.01
    * </pre>
    *
-   * <code>string amount = 5;</code>
+   * <code>int64 amount = 5;</code>
    * @return The amount.
    */
-  java.lang.String getAmount();
-  /**
-   * <pre>
-   * 1.00, 0.01
-   * </pre>
-   *
-   * <code>string amount = 5;</code>
-   * @return The bytes for amount.
-   */
-  com.google.protobuf.ByteString
-      getAmountBytes();
+  long getAmount();
 
   /**
    * <pre>

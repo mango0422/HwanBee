@@ -21,7 +21,6 @@ private static final long serialVersionUID = 0L;
     toAccount_ = "";
     currency_ = "";
     requestDatetime_ = "";
-    amount_ = "";
     memo_ = "";
   }
 
@@ -273,50 +272,18 @@ private static final long serialVersionUID = 0L;
   }
 
   public static final int AMOUNT_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object amount_ = "";
+  private long amount_ = 0L;
   /**
    * <pre>
    * 1.00, 0.01
    * </pre>
    *
-   * <code>string amount = 5;</code>
+   * <code>int64 amount = 5;</code>
    * @return The amount.
    */
   @java.lang.Override
-  public java.lang.String getAmount() {
-    java.lang.Object ref = amount_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      amount_ = s;
-      return s;
-    }
-  }
-  /**
-   * <pre>
-   * 1.00, 0.01
-   * </pre>
-   *
-   * <code>string amount = 5;</code>
-   * @return The bytes for amount.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAmountBytes() {
-    java.lang.Object ref = amount_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      amount_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
+  public long getAmount() {
+    return amount_;
   }
 
   public static final int MEMO_FIELD_NUMBER = 7;
@@ -392,8 +359,8 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(currency_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 4, currency_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(amount_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 5, amount_);
+    if (amount_ != 0L) {
+      output.writeInt64(5, amount_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(requestDatetime_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 6, requestDatetime_);
@@ -422,8 +389,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(currency_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, currency_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(amount_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(5, amount_);
+    if (amount_ != 0L) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(5, amount_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(requestDatetime_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(6, requestDatetime_);
@@ -456,8 +424,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getCurrency())) return false;
     if (!getRequestDatetime()
         .equals(other.getRequestDatetime())) return false;
-    if (!getAmount()
-        .equals(other.getAmount())) return false;
+    if (getAmount()
+        != other.getAmount()) return false;
     if (!getMemo()
         .equals(other.getMemo())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -482,7 +450,8 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + REQUEST_DATETIME_FIELD_NUMBER;
     hash = (53 * hash) + getRequestDatetime().hashCode();
     hash = (37 * hash) + AMOUNT_FIELD_NUMBER;
-    hash = (53 * hash) + getAmount().hashCode();
+    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+        getAmount());
     hash = (37 * hash) + MEMO_FIELD_NUMBER;
     hash = (53 * hash) + getMemo().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
@@ -621,7 +590,7 @@ private static final long serialVersionUID = 0L;
       toAccount_ = "";
       currency_ = "";
       requestDatetime_ = "";
-      amount_ = "";
+      amount_ = 0L;
       memo_ = "";
       return this;
     }
@@ -748,10 +717,8 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000010;
         onChanged();
       }
-      if (!other.getAmount().isEmpty()) {
-        amount_ = other.amount_;
-        bitField0_ |= 0x00000020;
-        onChanged();
+      if (other.getAmount() != 0L) {
+        setAmount(other.getAmount());
       }
       if (!other.getMemo().isEmpty()) {
         memo_ = other.memo_;
@@ -804,11 +771,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 42: {
-              amount_ = input.readStringRequireUtf8();
+            case 40: {
+              amount_ = input.readInt64();
               bitField0_ |= 0x00000020;
               break;
-            } // case 42
+            } // case 40
             case 50: {
               requestDatetime_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000010;
@@ -1276,60 +1243,30 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object amount_ = "";
+    private long amount_ ;
     /**
      * <pre>
      * 1.00, 0.01
      * </pre>
      *
-     * <code>string amount = 5;</code>
+     * <code>int64 amount = 5;</code>
      * @return The amount.
      */
-    public java.lang.String getAmount() {
-      java.lang.Object ref = amount_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        amount_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
+    @java.lang.Override
+    public long getAmount() {
+      return amount_;
     }
     /**
      * <pre>
      * 1.00, 0.01
      * </pre>
      *
-     * <code>string amount = 5;</code>
-     * @return The bytes for amount.
-     */
-    public com.google.protobuf.ByteString
-        getAmountBytes() {
-      java.lang.Object ref = amount_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        amount_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <pre>
-     * 1.00, 0.01
-     * </pre>
-     *
-     * <code>string amount = 5;</code>
+     * <code>int64 amount = 5;</code>
      * @param value The amount to set.
      * @return This builder for chaining.
      */
-    public Builder setAmount(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
+    public Builder setAmount(long value) {
+
       amount_ = value;
       bitField0_ |= 0x00000020;
       onChanged();
@@ -1340,30 +1277,12 @@ private static final long serialVersionUID = 0L;
      * 1.00, 0.01
      * </pre>
      *
-     * <code>string amount = 5;</code>
+     * <code>int64 amount = 5;</code>
      * @return This builder for chaining.
      */
     public Builder clearAmount() {
-      amount_ = getDefaultInstance().getAmount();
       bitField0_ = (bitField0_ & ~0x00000020);
-      onChanged();
-      return this;
-    }
-    /**
-     * <pre>
-     * 1.00, 0.01
-     * </pre>
-     *
-     * <code>string amount = 5;</code>
-     * @param value The bytes for amount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAmountBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      amount_ = value;
-      bitField0_ |= 0x00000020;
+      amount_ = 0L;
       onChanged();
       return this;
     }
