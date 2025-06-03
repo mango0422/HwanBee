@@ -1,20 +1,19 @@
 package baas.customer.member.service;
 
 import baas.common.error.BaseErrorException;
-import baas.common.error.GlobalErrorCode;
-import baas.customer.member.domain.KycStatus;
-import baas.customer.member.domain.LegalType;
-import baas.customer.member.domain.Member;
+
 import baas.customer.member.dto.request.MemberJoinReqDto;
 import baas.customer.member.dto.response.MemberAuthResDto;
 import baas.customer.member.dto.response.MemberInfoResDto;
 import baas.customer.member.dto.response.MemberJoinResDto;
 import baas.customer.member.exception.MemberErrorCode;
 import baas.customer.member.exception.MemberErrorException;
-import baas.customer.member.repository.MemberRepository;
 import baas.customer.security.jwt.dto.CustomUserDetails;
 
-import jakarta.persistence.EntityNotFoundException;
+import baas.member.domain.KycStatus;
+import baas.member.domain.LegalType;
+import baas.member.domain.Member;
+import baas.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

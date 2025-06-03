@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Package Overview</title>
+</head>
+<body>
+<p>
+    이 문서는 HwanBee 프로젝트의 <b>인프라(infra) 모듈</b>에 대한 API 문서를 제공합니다.
+    인프라 모듈은 애플리케이션의 핵심 기능을 지원하는 공통 구성 요소들을 포함하고 있습니다.
+</p>
+<p>
+    주요 구성 요소는 다음과 같습니다:
+</p>
+<ul>
+    <li><b><code>baas.infra.core</code></b>: 핵심 추상화 및 인터페이스 (CacheManagerAdapter, EventPublisher 등)</li>
+    <li><b><code>baas.infra.kafka</code></b>: Kafka 메시징 시스템 통합 (프로듀서, 컨슈머 설정, 이벤트 발행)</li>
+    <li><b><code>baas.infra.kafka.exception</code></b>: Kafka 관련 예외 처리 핸들러</li>
+    <li><b><code>baas.infra.kafka.error</code></b>: Kafka 메시지 처리 중 발생 가능한 특정 오류 유형(예: 재시도 불가 오류) 및 컨텍스트 정의</li>
+    <li><b><code>baas.infra.kafka.model</code></b>: Kafka 메시징을 위한 데이터 모델 (CompensatableEvent)</li>
+    <li><b><code>baas.infra.redis</code></b>: Redis 캐시 시스템 통합</li>
+</ul>
+<p>
+    이 모듈은 서비스 간의 효율적인 통신, 데이터 캐싱, 그리고 분산 트랜잭션 처리를 위한 기반을 제공합니다.
+</p>
+</body>
+</html>

@@ -4,14 +4,12 @@ plugins {
 
 dependencies {
     // 핵심 인프라
-    api 'org.springframework.boot:spring-boot-starter-data-redis'
-    api 'org.springframework.kafka:spring-kafka'
-
-    // 테스트용
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.springframework.kafka:spring-kafka-test' // Embedded Kafka 테스트용
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.kafka:spring-kafka'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    annotationProcessor "org.springframework.boot:spring-boot-configuration-processor"
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.3'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.3'
 }
 
 bootJar {
@@ -20,4 +18,23 @@ bootJar {
 
 jar {
     enabled = true
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.docEncoding = 'UTF-8'
+}
+
+javadoc {
+    options.overview = "${projectDir}/src/main/resources/overview.html"
+}
+
+tasks.register('javadocJar', Jar) {
+    from javadoc // javadoc 태스크가 생성한 결과물을 소스로 사용
+    archiveClassifier = 'javadoc' // JAR 파일 이름에 '-javadoc' 접미사 추가 (예: infra-0.0.1-SNAPSHOT-javadoc.jar)
+}
+
+artifacts {
+    archives javadocJar
 }

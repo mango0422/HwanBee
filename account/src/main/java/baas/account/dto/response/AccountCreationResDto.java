@@ -1,7 +1,9 @@
 package baas.account.dto.response;
 
-import baas.account.entity.account.Account;
-import baas.account.entity.product.ProductType;
+
+import baas.accountdomain.entity.fcy.FcyAccount;
+import baas.accountdomain.entity.krw.KrwAccount;
+import baas.accountdomain.entity.product.ProductType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "계좌 생성 응답 DTO")
@@ -18,12 +20,22 @@ public record AccountCreationResDto(
 	@Schema(description = "계좌 타입", example = "KRW_SAVINGS")
 	ProductType productType
 ) {
-	public static AccountCreationResDto from(Account account) {
+
+	public static AccountCreationResDto of(FcyAccount account, ProductType productType) {
 		return new AccountCreationResDto(
-			account.getAccountId(),
+			account.getFcyAccountId(),
 			account.getAccountNumber(),
 			account.getAccountName(),
-			account.getProductType()
+			productType
+		);
+	}
+
+	public static AccountCreationResDto of(KrwAccount account, ProductType productType) {
+		return new AccountCreationResDto(
+			account.getKrwAccountId(),
+			account.getAccountNumber(),
+			account.getAccountName(),
+			productType
 		);
 	}
 }

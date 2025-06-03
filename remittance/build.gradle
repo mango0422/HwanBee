@@ -1,7 +1,35 @@
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
 dependencies{
     implementation project(":infra")
-    implementation 'org.springframework.boot:spring-boot-starter'
+    implementation project(":proto-interface")
+    implementation project(":common")
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework:spring-webflux:6.2.6'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.kafka:spring-kafka'
+    implementation 'com.mysql:mysql-connector-j:9.3.0'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'com.linecorp.armeria:armeria-grpc'
     testImplementation 'com.linecorp.armeria:armeria-junit5'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+
+    testLogging {
+        events "passed", "skipped", "failed", "standardOut", "standardError"
+        showStandardStreams = true
+        exceptionFormat = 'full' // 전체 스택트레이스 출력
+    }
 }

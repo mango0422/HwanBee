@@ -1,5 +1,5 @@
 .gradle
-build/
+build/*
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/main/**/build/
 !**/src/test/**/build/
@@ -52,4 +52,7 @@ test-account/
 
 .env
 **/.env
-
+log/
+*.txt
+**/*.txt
+infra-test/

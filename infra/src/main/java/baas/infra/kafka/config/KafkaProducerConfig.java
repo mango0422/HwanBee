@@ -1,0 +1,141 @@
+package baas.infra.kafka.config;
+
+import baas.infra.core.CompensatableEventPublisher;
+import baas.infra.core.EventPublisher;
+import baas.infra.kafka.KafkaClusterProperties;
+import baas.infra.kafka.KafkaCompensatableEventPublisher;
+import baas.infra.kafka.KafkaEventPublisher;
+import baas.infra.kafka.exception.ProducerExceptionHandler;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.support.serializer.JsonSerializer; // JsonSerializer import
+
+import java.util.Map;
+
+/**
+ * <p>
+ * Apache Kafka 프로듀서 및 이벤트 발행 컴포넌트(Spring Bean)를 등록하는 설정 클래스입니다.
+ * </p>
+ *
+ * <ul>
+ *   <li>producerFactory: Kafka Producer 인스턴스를 생성. value serializer는 Jackson 기반 JsonSerializer(Object).</li>
+ *   <li>kafkaTemplate: 다양한 타입의 객체(DTO)를 JSON으로 직렬화하여 전송할 수 있도록 KafkaTemplate<String, Object>를 등록.</li>
+ *   <li>EventPublisher: 일반 이벤트용 KafkaEventPublisher 등록.</li>
+ *   <li>
+ *     CompensatableEventPublisher: 보상 이벤트용 KafkaCompensatableEventPublisher 등록.<br>
+ *     이 구현체는 DTO payload에 'timestamp' 필드를 자동 할당합니다.
+ *   </li>
+ * </ul>
+ *
+ * <b>사용 예시:</b><br>
+ * <code>
+ * RemittanceCompensateEventDto dto = new RemittanceCompensateEventDto(...);<br>
+ * // timestamp 세팅 불필요<br>
+ * compensatableEventPublisher.publish("remittance.status", dto);
+ * </code>
+ *
+ * @see KafkaClusterProperties
+ * @see ProducerFactory
+ * @see KafkaTemplate
+ * @see EventPublisher
+ * @see KafkaEventPublisher
+ * @see CompensatableEventPublisher
+ * @see KafkaCompensatableEventPublisher
+ * @see ProducerExceptionHandler
+ */
+
+@Configuration
+@ConditionalOnProperty(prefix = "infra.kafka", name = "enabled", havingValue = "true", matchIfMissing = true) // infra.kafka.enabled=true일 때만 활성화
+public class KafkaProducerConfig {
+
+    private final KafkaClusterProperties props; // Kafka 클러스터 및 공통 속성 주입
+    private final ObjectMapper objectMapper; // JSON 직렬화를 위한 ObjectMapper 주입
+
+    /**
+     * KafkaProducerConfig 생성자.
+     *
+     * @param props Kafka 클러스터 공통 설정 객체
+     * @param objectMapper 메시지 직렬화에 사용될 Jackson ObjectMapper 인스턴스
+     */
+    public KafkaProducerConfig(KafkaClusterProperties props, ObjectMapper objectMapper) {
+        this.props = props;
+        this.objectMapper = objectMapper;
+    }
+
+    /**
+     * Kafka 프로듀서 인스턴스를 생성하기 위한 {@link ProducerFactory}를 빈으로 등록합니다.
+     * {@link KafkaClusterProperties#buildProducerConfigs()} 메소드를 호출하여 Kafka 프로듀서에 필요한
+     * 설정값들(예: bootstrap servers, acks, retries, serializers 등)을 가져옵니다.
+     * 기본적으로 메시지 키(key)는 {@link org.apache.kafka.common.serialization.StringSerializer}를 사용하고,
+     * 메시지 값(value)은 {@link JsonSerializer}를 사용하여 Java 객체를 JSON 문자열로 직렬화합니다.
+     *
+     * @return 구성된 {@link ProducerFactory} 인스턴스 (키 타입: String, 값 타입: Object).
+     */
+    @Bean
+    public ProducerFactory<String, Object> producerFactory() {
+        // KafkaClusterProperties에서 프로듀서 설정 빌드 (키/값 직렬화기 포함)
+        Map<String, Object> producerProps = props.buildProducerConfigs();
+        DefaultKafkaProducerFactory<String, Object> factory = new DefaultKafkaProducerFactory<>(producerProps);
+        factory.setKeySerializer(new StringSerializer());
+        // 중앙 ObjectMapper로 JsonSerializer 구성
+        JsonSerializer<Object> valueSerializer = new JsonSerializer<>(objectMapper);
+        // valueSerializer.setAddTypeInfo(false); // 필요시 타입 정보 헤더 추가 여부 설정
+        factory.setValueSerializer(valueSerializer);
+        return factory;
+    }
+
+
+    /**
+     * KafkaTemplate Bean을 생성합니다.
+     *
+     * @param producerFactory Kafka ProducerFactory
+     * @return KafkaTemplate 인스턴스
+     */
+    @Bean
+    public KafkaTemplate<String, Object> kafkaTemplate(ProducerFactory<String, Object> producerFactory) {
+        return new KafkaTemplate<>(producerFactory); // 위에서 생성한 producerFactory() 사용
+    }
+
+    /**
+     * 일반적인 이벤트를 Kafka로 발행하기 위한 {@link EventPublisher}의 구현체인 {@link KafkaEventPublisher}를 빈으로 등록합니다.
+     * 이 메소드는 제네릭 타입 {@code <T>}를 사용하여 정의되었으며, Spring의 의존성 주입 메커니즘은
+     * 이 빈이 주입되는 지점의 컨텍스트에 따라 적절한 타입의 {@link KafkaTemplate} (여기서는 주로 위에서 정의한
+     * {@code KafkaTemplate<String, Object>})을 찾아 주입합니다.
+     * 메시지 발행 중 발생하는 예외는 주입된 {@link ProducerExceptionHandler}를 통해 처리됩니다.
+     *
+     * @param objectKafkaTemplate 메시지 전송에 사용될 {@link KafkaTemplate}. Spring이 컨텍스트에 맞는 적절한 타입의 템플릿을 주입합니다.
+     * (예: {@code KafkaTemplate<String, Object>} 또는 특정 타입 {@code KafkaTemplate<String, MyCustomType>})
+     * @param producerExceptionHandler 프로듀서에서 메시지 발행 중 예외 발생 시 이를 처리하기 위한 핸들러.
+     * @param <T>                        발행할 메시지 페이로드의 타입.
+     * @return {@link KafkaEventPublisher} 인스턴스로, {@link EventPublisher} 인터페이스를 구현합니다.
+     */
+    @Bean
+    public <T> EventPublisher<T> kafkaEventPublisher( KafkaTemplate<String, Object> objectKafkaTemplate, ProducerExceptionHandler producerExceptionHandler) {
+        // Spring이 주입 시점에 T 타입을 결정하여 적절한 KafkaTemplate<String, T>를 주입하려고 시도. 대부분의 경우 KafkaTemplate<String, Object>가 주입될 것임.
+        return new KafkaEventPublisher<>(objectKafkaTemplate, producerExceptionHandler);
+    }
+
+    /**
+     * 보상 이벤트를 Kafka로 발행하기 위한 {@link CompensatableEventPublisher}의 구현체인
+     * {@link KafkaCompensatableEventPublisher}를 빈으로 등록합니다.
+     * 이 구현체는 페이로드 객체(DTO)에 'timestamp' 필드가 존재할 경우 자동으로 현재 시각을 주입합니다.
+     * 메시지 발행 중 예외는 주입된 {@link ProducerExceptionHandler}를 통해 처리됩니다.
+     *
+     * @param kafkaTemplate Kafka 메시지 전송에 사용될 KafkaTemplate
+     * @param handler       메시지 발행 중 예외 처리 핸들러
+     * @param <T>           발행할 보상 이벤트 페이로드의 타입
+     * @return {@link KafkaCompensatableEventPublisher}
+     */
+    @Bean
+    public <T> CompensatableEventPublisher<T> kafkaCompensatableEventPublisher(
+            KafkaTemplate<String, Object> kafkaTemplate,
+            ProducerExceptionHandler handler) {
+        return new KafkaCompensatableEventPublisher<>(kafkaTemplate, handler);
+    }
+}

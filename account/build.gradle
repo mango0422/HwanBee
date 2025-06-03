@@ -1,7 +1,7 @@
 dependencies {
     // common 및 infra 모듈 의존성
+    implementation project(':account-domain')
     implementation project(':common')
-    implementation project(':infra')
 
     // Spring Boot 스타터
     implementation 'org.springframework.boot:spring-boot-starter'
@@ -17,6 +17,7 @@ dependencies {
 
     // 데이터베이스
     implementation 'com.mysql:mysql-connector-j:8.1.0'
+    implementation project(path: ':common')
 
     // Lombok
     compileOnly 'org.projectlombok:lombok:1.18.24'

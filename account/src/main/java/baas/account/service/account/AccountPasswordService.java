@@ -3,7 +3,7 @@ package baas.account.service.account;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import baas.account.global.exception.account.InvalidPasswordException;
+import baas.accountdomain.global.exception.account.InvalidPasswordException;
 import lombok.RequiredArgsConstructor;
 
 @Service

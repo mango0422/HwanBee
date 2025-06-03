@@ -2,7 +2,9 @@ package baas.account.dto.response;
 
 import java.time.LocalDate;
 
-import baas.account.entity.account.Account;
+import baas.accountdomain.entity.fcy.FcyAccount;
+import baas.accountdomain.entity.krw.KrwAccount;
+import baas.accountdomain.entity.product.ProductType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -32,9 +34,9 @@ public record AccountDetailResDto(
 	String accountType
 ) {
 	/**
-	 * Account 엔티티로부터 DTO 생성
+	 * FcyAccount 엔티티로부터 DTO 생성
 	 */
-	public static AccountDetailResDto from(Account account) {
+	public static AccountDetailResDto of(FcyAccount account, ProductType productType) {
 		return new AccountDetailResDto(
 			account.getAccountNumber(),
 			account.getStatus().name(),
@@ -42,7 +44,22 @@ public record AccountDetailResDto(
 			account.getProductCode(),
 			account.getOpenDate(),
 			account.getMaturityDate(),
-			account.getProductType().name()
+			productType.name()
+		);
+	}
+
+	/**
+	 * KrwAccount 엔티티로부터 DTO 생성
+	 */
+	public static AccountDetailResDto of(KrwAccount account, ProductType productType) {
+		return new AccountDetailResDto(
+			account.getAccountNumber(),
+			account.getStatus().name(),
+			account.getCurrencyCode().name(),
+			account.getProductCode(),
+			account.getOpenDate(),
+			account.getMaturityDate(),
+			productType.name()
 		);
 	}
 }

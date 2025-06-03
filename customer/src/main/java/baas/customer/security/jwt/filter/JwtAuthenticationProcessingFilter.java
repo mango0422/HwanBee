@@ -1,11 +1,11 @@
 package baas.customer.security.jwt.filter;
 
-import baas.customer.member.domain.Member;
-import baas.customer.member.repository.MemberRepository;
+
 import baas.customer.security.jwt.domain.RefreshToken;
 import baas.customer.security.jwt.dto.CustomUserDetails;
 import baas.customer.security.jwt.repository.RefreshTokenRepository;
 import baas.customer.security.jwt.service.JwtService;
+import baas.member.repository.MemberRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

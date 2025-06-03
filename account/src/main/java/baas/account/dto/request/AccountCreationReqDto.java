@@ -31,7 +31,7 @@ public record AccountCreationReqDto(
 	@Pattern(regexp = "^\\d{4}$")
 	String password,
 
-	@Schema(description = "상품코드", example = "KRW-CHK-001", requiredMode = Schema.RequiredMode.REQUIRED)
+	@Schema(description = "상품코드", example = "KRW_SAVINGS_001", requiredMode = Schema.RequiredMode.REQUIRED)
 	@NotBlank(message = "상품코드는 필수입니다")
 	String productCode,
 

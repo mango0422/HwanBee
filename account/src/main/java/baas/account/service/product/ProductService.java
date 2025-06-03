@@ -5,11 +5,12 @@ import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import baas.account.entity.product.Product;
-import baas.account.global.config.ProductConfig;
-import baas.account.global.exception.product.ProductNotActiveException;
-import baas.account.global.exception.product.ProductNotFoundException;
-import baas.account.repository.ProductRepository;
+import baas.accountdomain.entity.product.Product;
+import baas.accountdomain.repository.common.ProductRepository;
+import baas.accountdomain.global.config.ProductConfig;
+import baas.accountdomain.global.exception.product.ProductNotActiveException;
+import baas.accountdomain.global.exception.product.ProductNotFoundException;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -20,7 +21,6 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-@Transactional
 public class ProductService {
 
 	private final ProductRepository productRepository;
@@ -30,11 +30,10 @@ public class ProductService {
 	/**
 	 * 상품 유효성 검증
 	 * 계좌 생성에 사용될 상품의 유효성을 검사
-	 *
-	 * @param productCode 검증할 상품 코드
-
+	 * 상품이 비활성화 상태인지, 이율이 유효한 범위 내인지, 기간 제한 및 잔액 제한이 적절한지 확인
+	 * @param product 상품 정보
 	 */
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, transactionManager = "krwTransactionManager")
 	public void validateProduct(Product product) {
 		log.debug("상품 유효성 검증 시작: productCode={}", product.getProductCode());
 
@@ -146,7 +145,7 @@ public class ProductService {
 	 * 상품의 최대 잔액 한도 조회
 	 * 상품에 최대 잔액이 설정되지 않은 경우 설정 파일의 기본값 사용
 	 */
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, transactionManager = "krwTransactionManager")
 	public BigDecimal getMaxBalance(String productCode) {
 		return productRepository.findByProductCode(productCode)
 			.map(product -> product.getMaxBalance() != null ?
@@ -162,7 +161,7 @@ public class ProductService {
 	 * 상품의 기준 이율 조회
 	 * 상품에 기준 이율이 설정되지 않은 경우 설정 파일의 기본값 사용
 	 */
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, transactionManager = "krwTransactionManager")
 	public BigDecimal getBaseInterestRate(String productCode) {
 		return productRepository.findByProductCode(productCode)
 			.map(product -> product.getBaseInterestRate() != null ?
@@ -177,7 +176,7 @@ public class ProductService {
 	/**
 	 * 상품 코드로 상품 조회
 	 */
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, transactionManager = "krwTransactionManager")
 	public Product getProductByCode(String productCode) {
 		return productRepository.findByProductCode(productCode)
 			.orElseThrow(() -> {

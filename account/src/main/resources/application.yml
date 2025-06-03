@@ -1,0 +1,61 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    krw:
+      jdbc-url: ${KRW_DB_URL}
+      username: ${KRW_DB_USERNAME}
+      password: ${KRW_DB_PASSWORD}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+
+    fcy:
+      jdbc-url: ${FCY_DB_URL}
+      username: ${FCY_DB_USERNAME}
+      password: ${FCY_DB_PASSWORD}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        show_sql: true
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    display-request-duration: true
+    groups-order: DESC
+    operationsSorter: method
+    disable-swagger-default-url: true
+
+logging:
+  level:
+    root: INFO
+    com:
+      example:
+        account: DEBUG
+    org:
+      springframework:
+        web:
+          servlet:
+            mvc:
+              method: DEBUG
+
+baas:
+  account:
+    limit:
+      max-accounts-per-user: 0
+      minimum-balance: 0
+      max-transfer-amount: 5000000
+      daily-transfer-limit: 50000000
+  product:
+    default-max-balance: 10000000
+    default-min-balance: 0
+    default-interest-rate: 1.2
+    max-products-per-user: 10

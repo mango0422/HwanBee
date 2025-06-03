@@ -1,0 +1,51 @@
+spring:
+  # --- 데이터베이스 설정 -----------------------------------
+  datasource:
+    url: jdbc:mysql://${SPRING_DATASOURCE_MYSQL_HOST}:${SPRING_DATASOURCE_MYSQL_PORT}/${SPRING_DATASOURCE_MYSQL_DATABASE}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${SPRING_DATASOURCE_USERNAME:remit_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:remit_pass}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
+    properties:
+      hibernate:
+        format_sql: true
+  kafka:
+    producer:
+      transaction-id-prefix: remittance-tx-
+  data:
+    redis:
+#      host: ${infra.redis.host}
+#      port: ${infra.redis.port}
+#      database: ${infra.redis.database}
+      cluster:
+        nodes: ${REDIS_CLUSTER_NODES:localhost:6379}
+        max-redirects: ${REDIS_CLUSTER_MAX_REDIRECTS:3}
+  session:
+    timeout: 30m  # 기본 세션 만료 시간 (기본값: 1800초)
+    redis:
+      flush-mode: on-save      # 매 요청마다 Redis에 저장
+      namespace: myapp:sess
+
+  # --- gRPC 클라이언트 엔드포인트 --------------------------
+  grpc:
+    deposit:
+      host: ${GRPC_DEPOSIT_HOST:localhost}
+      port: ${GRPC_DEPOSIT_PORT:6565}
+    withdraw:
+      host: ${GRPC_WITHDRAW_HOST:localhost}
+      port: ${GRPC_WITHDRAW_PORT:6566}
+
+infra:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    enable-transactions: ${KAFKA_TRANSACTIONS_ENABLED:true}
+    transactional-timeout: ${KAFKA_TRANSACTION_TIMEOUT:10000}s
+    producer-client-id-prefix: remittance
+#  redis:
+#    host: ${REDIS_HOST:localhost}
+#    port: ${REDIS_PORT:6379}
+#    database: 0

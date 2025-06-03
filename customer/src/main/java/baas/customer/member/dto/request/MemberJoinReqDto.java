@@ -1,6 +1,6 @@
 package baas.customer.member.dto.request;
 
-import baas.customer.member.domain.LegalType;
+
 import jakarta.validation.constraints.*;
 
 

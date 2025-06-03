@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"> <style>
+    body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f4f4f4; margin:0; }
+    .login-container { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); width: 300px; }
+    h2 { text-align: center; color: #333; }
+    label { display: block; margin-bottom: 5px; color: #555;}
+    input[type="text"], input[type="password"] { width: calc(100% - 20px); padding: 10px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 4px; }
+    button { width: 100%; padding: 10px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+    button:hover { background-color: #0056b3; }
+    .error { color: red; text-align: center; margin-bottom: 10px; font-size: 0.9em;}
+    .logout-message { color: green; text-align: center; margin-bottom: 10px; font-size: 0.9em;}
+    .signup-link { text-align: center; margin-top: 15px; }
+    .signup-link a { color: #007bff; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="login-container">
+    <h2>Login to Auth Server</h2>
+
+    <div th:if="<span class="math-inline">\{param\.error\}" class\="error"\>
+    Invalid username or password\.
+</div\>
+<div t<124\>h\:if\="</span>{param.logout}" class="logout-message">
+You have been logged out.
+</div>
+
+<form th:action="@{/login}" method="post">
+    <div>
+        <label for="username">Username:</label>
+        <input type="text" id="username" name="username" required autofocus/>
+    </div>
+    <div>
+        <label for="password">Password:</label>
+        <input type="password" id="password" name="password" required/>
+    </div>
+    <div>
+        <button type="submit">Login</button>
+    </div>
+</form>
+<div class="signup-link">
+    Don't have an account? <a th:href="@{/api/auth/signup-page}">Sign up</a> </div>
+</div>
+</body>
+</html>
