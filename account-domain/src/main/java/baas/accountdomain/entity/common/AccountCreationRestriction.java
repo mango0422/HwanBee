@@ -31,10 +31,10 @@ public class AccountCreationRestriction {
 	@Column(nullable = false, unique = true)
 	private Long userId;
 
-	@Column(nullable = false)
+	@Column(nullable = true)
 	private LocalDate lastAccountCreatedDate;
 
-	@Column(nullable = false)
+	@Column(nullable = true)
 	private LocalDate restrictionEndDate;
 
 	/**
