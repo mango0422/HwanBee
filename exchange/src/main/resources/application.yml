@@ -1,18 +1,27 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
+
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DATABASE}
-    username: ${MYSQL_USER}
-    password: ${MYSQL_PASSWORD}
+    krw:
+      jdbc-url: ${KRW_DB_URL}
+      username: ${KRW_DB_USERNAME}
+      password: ${KRW_DB_PASSWORD}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+
+    fcy:
+      jdbc-url: ${FCY_DB_URL}
+      username: ${FCY_DB_USERNAME}
+      password: ${FCY_DB_PASSWORD}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: ${SHOW_SQL:true}
     properties:
       hibernate:
-        format_sql: ${FORMAT_SQL:true}
-    defer-datasource-initialization: true
-    open-in-view: false
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        show_sql: true
 
 exim:
   api:
