@@ -6,7 +6,7 @@ service WithdrawService {
   // 계정계 출금 RPC
   rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
   // 롤백 트랜잭션
-  rpc CompensateDeposit(CompensateWithdrawRequest) returns (CompensateWithdrawResponse);
+  rpc CompensateWithdraw(CompensateWithdrawRequest) returns (CompensateWithdrawResponse);
 }
 
 message WithdrawRequest {

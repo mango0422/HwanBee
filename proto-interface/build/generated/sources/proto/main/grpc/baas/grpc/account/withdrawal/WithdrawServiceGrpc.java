@@ -47,34 +47,34 @@ public final class WithdrawServiceGrpc {
   }
 
   private static volatile io.grpc.MethodDescriptor<baas.grpc.account.withdrawal.CompensateWithdrawRequest,
-      baas.grpc.account.withdrawal.CompensateWithdrawResponse> getCompensateDepositMethod;
+      baas.grpc.account.withdrawal.CompensateWithdrawResponse> getCompensateWithdrawMethod;
 
   @io.grpc.stub.annotations.RpcMethod(
-      fullMethodName = SERVICE_NAME + '/' + "CompensateDeposit",
+      fullMethodName = SERVICE_NAME + '/' + "CompensateWithdraw",
       requestType = baas.grpc.account.withdrawal.CompensateWithdrawRequest.class,
       responseType = baas.grpc.account.withdrawal.CompensateWithdrawResponse.class,
       methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
   public static io.grpc.MethodDescriptor<baas.grpc.account.withdrawal.CompensateWithdrawRequest,
-      baas.grpc.account.withdrawal.CompensateWithdrawResponse> getCompensateDepositMethod() {
-    io.grpc.MethodDescriptor<baas.grpc.account.withdrawal.CompensateWithdrawRequest, baas.grpc.account.withdrawal.CompensateWithdrawResponse> getCompensateDepositMethod;
-    if ((getCompensateDepositMethod = WithdrawServiceGrpc.getCompensateDepositMethod) == null) {
+      baas.grpc.account.withdrawal.CompensateWithdrawResponse> getCompensateWithdrawMethod() {
+    io.grpc.MethodDescriptor<baas.grpc.account.withdrawal.CompensateWithdrawRequest, baas.grpc.account.withdrawal.CompensateWithdrawResponse> getCompensateWithdrawMethod;
+    if ((getCompensateWithdrawMethod = WithdrawServiceGrpc.getCompensateWithdrawMethod) == null) {
       synchronized (WithdrawServiceGrpc.class) {
-        if ((getCompensateDepositMethod = WithdrawServiceGrpc.getCompensateDepositMethod) == null) {
-          WithdrawServiceGrpc.getCompensateDepositMethod = getCompensateDepositMethod =
+        if ((getCompensateWithdrawMethod = WithdrawServiceGrpc.getCompensateWithdrawMethod) == null) {
+          WithdrawServiceGrpc.getCompensateWithdrawMethod = getCompensateWithdrawMethod =
               io.grpc.MethodDescriptor.<baas.grpc.account.withdrawal.CompensateWithdrawRequest, baas.grpc.account.withdrawal.CompensateWithdrawResponse>newBuilder()
               .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
-              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "CompensateDeposit"))
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "CompensateWithdraw"))
               .setSampledToLocalTracing(true)
               .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
                   baas.grpc.account.withdrawal.CompensateWithdrawRequest.getDefaultInstance()))
               .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
                   baas.grpc.account.withdrawal.CompensateWithdrawResponse.getDefaultInstance()))
-              .setSchemaDescriptor(new WithdrawServiceMethodDescriptorSupplier("CompensateDeposit"))
+              .setSchemaDescriptor(new WithdrawServiceMethodDescriptorSupplier("CompensateWithdraw"))
               .build();
         }
       }
     }
-    return getCompensateDepositMethod;
+    return getCompensateWithdrawMethod;
   }
 
   /**
@@ -155,9 +155,9 @@ public final class WithdrawServiceGrpc {
      * 롤백 트랜잭션
      * </pre>
      */
-    default void compensateDeposit(baas.grpc.account.withdrawal.CompensateWithdrawRequest request,
+    default void compensateWithdraw(baas.grpc.account.withdrawal.CompensateWithdrawRequest request,
         io.grpc.stub.StreamObserver<baas.grpc.account.withdrawal.CompensateWithdrawResponse> responseObserver) {
-      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getCompensateDepositMethod(), responseObserver);
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getCompensateWithdrawMethod(), responseObserver);
     }
   }
 
@@ -204,10 +204,10 @@ public final class WithdrawServiceGrpc {
      * 롤백 트랜잭션
      * </pre>
      */
-    public void compensateDeposit(baas.grpc.account.withdrawal.CompensateWithdrawRequest request,
+    public void compensateWithdraw(baas.grpc.account.withdrawal.CompensateWithdrawRequest request,
         io.grpc.stub.StreamObserver<baas.grpc.account.withdrawal.CompensateWithdrawResponse> responseObserver) {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
-          getChannel().newCall(getCompensateDepositMethod(), getCallOptions()), request, responseObserver);
+          getChannel().newCall(getCompensateWithdrawMethod(), getCallOptions()), request, responseObserver);
     }
   }
 
@@ -242,9 +242,9 @@ public final class WithdrawServiceGrpc {
      * 롤백 트랜잭션
      * </pre>
      */
-    public baas.grpc.account.withdrawal.CompensateWithdrawResponse compensateDeposit(baas.grpc.account.withdrawal.CompensateWithdrawRequest request) {
+    public baas.grpc.account.withdrawal.CompensateWithdrawResponse compensateWithdraw(baas.grpc.account.withdrawal.CompensateWithdrawRequest request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
-          getChannel(), getCompensateDepositMethod(), getCallOptions(), request);
+          getChannel(), getCompensateWithdrawMethod(), getCallOptions(), request);
     }
   }
 
@@ -279,9 +279,9 @@ public final class WithdrawServiceGrpc {
      * 롤백 트랜잭션
      * </pre>
      */
-    public baas.grpc.account.withdrawal.CompensateWithdrawResponse compensateDeposit(baas.grpc.account.withdrawal.CompensateWithdrawRequest request) {
+    public baas.grpc.account.withdrawal.CompensateWithdrawResponse compensateWithdraw(baas.grpc.account.withdrawal.CompensateWithdrawRequest request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
-          getChannel(), getCompensateDepositMethod(), getCallOptions(), request);
+          getChannel(), getCompensateWithdrawMethod(), getCallOptions(), request);
     }
   }
 
@@ -317,15 +317,15 @@ public final class WithdrawServiceGrpc {
      * 롤백 트랜잭션
      * </pre>
      */
-    public com.google.common.util.concurrent.ListenableFuture<baas.grpc.account.withdrawal.CompensateWithdrawResponse> compensateDeposit(
+    public com.google.common.util.concurrent.ListenableFuture<baas.grpc.account.withdrawal.CompensateWithdrawResponse> compensateWithdraw(
         baas.grpc.account.withdrawal.CompensateWithdrawRequest request) {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
-          getChannel().newCall(getCompensateDepositMethod(), getCallOptions()), request);
+          getChannel().newCall(getCompensateWithdrawMethod(), getCallOptions()), request);
     }
   }
 
   private static final int METHODID_WITHDRAW = 0;
-  private static final int METHODID_COMPENSATE_DEPOSIT = 1;
+  private static final int METHODID_COMPENSATE_WITHDRAW = 1;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -348,8 +348,8 @@ public final class WithdrawServiceGrpc {
           serviceImpl.withdraw((baas.grpc.account.withdrawal.WithdrawRequest) request,
               (io.grpc.stub.StreamObserver<baas.grpc.account.withdrawal.WithdrawResponse>) responseObserver);
           break;
-        case METHODID_COMPENSATE_DEPOSIT:
-          serviceImpl.compensateDeposit((baas.grpc.account.withdrawal.CompensateWithdrawRequest) request,
+        case METHODID_COMPENSATE_WITHDRAW:
+          serviceImpl.compensateWithdraw((baas.grpc.account.withdrawal.CompensateWithdrawRequest) request,
               (io.grpc.stub.StreamObserver<baas.grpc.account.withdrawal.CompensateWithdrawResponse>) responseObserver);
           break;
         default:
@@ -378,12 +378,12 @@ public final class WithdrawServiceGrpc {
               baas.grpc.account.withdrawal.WithdrawResponse>(
                 service, METHODID_WITHDRAW)))
         .addMethod(
-          getCompensateDepositMethod(),
+          getCompensateWithdrawMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
             new MethodHandlers<
               baas.grpc.account.withdrawal.CompensateWithdrawRequest,
               baas.grpc.account.withdrawal.CompensateWithdrawResponse>(
-                service, METHODID_COMPENSATE_DEPOSIT)))
+                service, METHODID_COMPENSATE_WITHDRAW)))
         .build();
   }
 
@@ -433,7 +433,7 @@ public final class WithdrawServiceGrpc {
           serviceDescriptor = result = io.grpc.ServiceDescriptor.newBuilder(SERVICE_NAME)
               .setSchemaDescriptor(new WithdrawServiceFileDescriptorSupplier())
               .addMethod(getWithdrawMethod())
-              .addMethod(getCompensateDepositMethod())
+              .addMethod(getCompensateWithdrawMethod())
               .build();
         }
       }
