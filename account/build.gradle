@@ -2,6 +2,7 @@ dependencies {
     // common 및 infra 모듈 의존성
     implementation project(':account-domain')
     implementation project(':common')
+    implementation project(':proto-interface')
 
     // Spring Boot 스타터
     implementation 'org.springframework.boot:spring-boot-starter'
@@ -18,10 +19,17 @@ dependencies {
     // 데이터베이스
     implementation 'com.mysql:mysql-connector-j:8.1.0'
     implementation project(path: ':common')
+    implementation project(path: ':proto-interface')
 
     // Lombok
     compileOnly 'org.projectlombok:lombok:1.18.24'
     annotationProcessor 'org.projectlombok:lombok:1.18.24'
+
+    // gRPC 필수 의존성
+    implementation 'io.grpc:grpc-netty-shaded:1.58.0'
+    implementation 'io.grpc:grpc-protobuf:1.58.0'
+    implementation 'io.grpc:grpc-stub:1.58.0'
+    implementation 'com.google.protobuf:protobuf-java:3.24.4'
 
     // 테스트
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
