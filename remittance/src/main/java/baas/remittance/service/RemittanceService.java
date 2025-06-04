@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
-@Transactional   // 클래스 전체에 걸기
+@Transactional(transactionManager = "remitChainedTx")
 public class RemittanceService {
 
     private final RemittanceTransactionRepository repository;

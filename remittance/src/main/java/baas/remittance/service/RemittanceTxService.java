@@ -1,5 +1,7 @@
 package baas.remittance.service;
 
+import baas.remittance.config.RemittanceProperties;
+import baas.remittance.global.exception.RemittanceException;
 import baas.remittance.service.cache.RemittanceCache;
 import baas.infra.core.EventPublisher;
 import baas.remittance.service.command.RemittanceCommand;
@@ -14,8 +16,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-
 @Service
 @RequiredArgsConstructor
 public class RemittanceTxService {
@@ -24,32 +24,39 @@ public class RemittanceTxService {
     private final RemittanceCache remittanceCache;                // Redis 캐시
     private final RemittanceTransactionRepository repo;           // JPA
     private final RemittanceStatusUpdater statusUpdater;          // 상태 전이 헬퍼
+    private final RemittanceProperties props;                     // TTL 값을 불러오기 위해 추가
 
     /** 송금 트랜잭션 시작 & 상태 이벤트 발행 */
-    @Transactional
+    @Transactional(transactionManager = "remitChainedTx")
     public void remit(RemittanceCommand cmd) {
         /* 1. Idempotency – Redis 캐시 */
         if (remittanceCache.existsTx(cmd.transactionId())) {
-            throw new IllegalStateException("Duplicate transactionId : " + cmd.transactionId());
+            throw new RemittanceException.DuplicateTransactionException();
         }
-        remittanceCache.saveTx(cmd.transactionId());
+        // TTL을 props에서 가져온 뒤, saveTx 호출
+        remittanceCache.saveTx(cmd.transactionId(), props.getIdempotencyTtl().getSeconds());
 
-        /* 2. DB 스냅숏 (immutable 필드만) */
+        /* 2. DB 저장 (status=PENDING) */
         RemittanceTransaction tx = RemittanceTransaction.builder()
                 .transactionId(cmd.transactionId())
-                .fromAccountNumber(cmd.sourceAccount())
-                .toAccountNumber(cmd.targetAccount())
+                .fromAccountNumber(cmd.fromAccountNumber())
+                .toAccountNumber(cmd.toAccountNumber())
                 .amount(cmd.amount())
                 .currency(Currency.valueOf(cmd.currency()))
                 .description(cmd.description())
                 .status(RemittanceStatus.PENDING)
                 .build();
-        repo.save(tx);                         // INSERT 1회만 수행
+        repo.save(tx);
 
         /* 3. Kafka 이벤트 발행 */
         eventPublisher.publish("remittance.status",
-                new RemittanceEvent(cmd.transactionId(), RemittanceStatus.PENDING.name(),
-                        cmd.sourceAccount(), cmd.targetAccount(), cmd.amount()));
+                new RemittanceEvent(
+                        cmd.transactionId(),
+                        RemittanceStatus.PENDING.name(),
+                        cmd.fromAccountNumber(),
+                        cmd.toAccountNumber(),
+                        cmd.amount()
+                ));
     }
 
     /** 출금 완료 콜백 → Kafka & Redis 상태 전이 */
@@ -70,6 +77,19 @@ public class RemittanceTxService {
         );
     }
 
+    @Transactional
+    public void markWithdrawProcessing(String txId) {
+        statusUpdater.advance(txId, StepEvent.WITHDRAW_STARTED);
+
+        RemittanceTransaction tx = repo.findById(txId).orElseThrow();
+        eventPublisher.publish("remittance.status",
+                new RemittanceEvent(txId,
+                        RemittanceStatus.WITHDRAWAL_PROCESSING.name(),
+                        tx.getFromAccountNumber(),
+                        tx.getToAccountNumber(),
+                        tx.getAmount()));
+    }
+
     /** 입금 완료 콜백 */
     @Transactional
     public void markDeposited(String txId) {
@@ -87,6 +107,19 @@ public class RemittanceTxService {
                         tx.getAmount()
                 )
         );
+    }
+
+    @Transactional
+    public void markDepositProcessing(String txId) {
+        statusUpdater.advance(txId, StepEvent.DEPOSIT_STARTED);
+
+        RemittanceTransaction tx = repo.findById(txId).orElseThrow();
+        eventPublisher.publish("remittance.status",
+                new RemittanceEvent(txId,
+                        RemittanceStatus.DEPOSIT_PROCESSING.name(),
+                        tx.getFromAccountNumber(),
+                        tx.getToAccountNumber(),
+                        tx.getAmount()));
     }
 
     /** 실패 & 보상 */
