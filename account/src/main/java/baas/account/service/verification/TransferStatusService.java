@@ -1,5 +1,6 @@
 package baas.account.service.verification;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import baas.account.grpc.client.VerificationTransferGrpcClient;
