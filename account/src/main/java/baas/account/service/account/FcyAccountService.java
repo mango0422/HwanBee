@@ -88,4 +88,10 @@ public class FcyAccountService {
 		return fcyAccountRepository.findByAccountNumber(accountNumber)
 			.orElseThrow(AccountNotFoundException::new);
 	}
+
+	@Transactional(readOnly = true, transactionManager = "fcyTransactionManager")
+	public FcyAccount getByAccountNumberAndCurrencyCode(String accountNumber, String currencyCode) {
+		return fcyAccountRepository.findByAccountNumberAndCurrencyCode(accountNumber, fromCode(currencyCode))
+			.orElseThrow(AccountNotFoundException::new);
+	}
 }
