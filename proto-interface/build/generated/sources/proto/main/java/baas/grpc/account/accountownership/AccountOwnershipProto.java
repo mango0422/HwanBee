@@ -36,13 +36,14 @@ public final class AccountOwnershipProto {
       "\n\027account_ownership.proto\022\020accountowners" +
       "hip\"T\n\025CheckOwnershipRequest\022\025\n\raccountN" +
       "umber\030\001 \001(\t\022\016\n\006userId\030\002 \001(\003\022\024\n\014currencyC" +
-      "ode\030\003 \001(\t\":\n\026CheckOwnershipResponse\022\017\n\007i" +
-      "sOwner\030\001 \001(\010\022\017\n\007message\030\002 \001(\t2~\n\027Account" +
-      "OwnershipService\022c\n\016CheckOwnership\022\'.acc" +
-      "ountownership.CheckOwnershipRequest\032(.ac" +
-      "countownership.CheckOwnershipResponseB=\n" +
-      "\"baas.grpc.account.accountownershipB\025Acc" +
-      "ountOwnershipProtoP\001b\006proto3"
+      "ode\030\003 \001(\t\"a\n\026CheckOwnershipResponse\022\017\n\007i" +
+      "sOwner\030\001 \001(\010\022\017\n\007message\030\002 \001(\t\022\025\n\raccount" +
+      "Number\030\003 \001(\t\022\016\n\006userId\030\004 \001(\0032~\n\027AccountO" +
+      "wnershipService\022c\n\016CheckOwnership\022\'.acco" +
+      "untownership.CheckOwnershipRequest\032(.acc" +
+      "ountownership.CheckOwnershipResponseB=\n\"" +
+      "baas.grpc.account.accountownershipB\025Acco" +
+      "untOwnershipProtoP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -59,7 +60,7 @@ public final class AccountOwnershipProto {
     internal_static_accountownership_CheckOwnershipResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_accountownership_CheckOwnershipResponse_descriptor,
-        new java.lang.String[] { "IsOwner", "Message", });
+        new java.lang.String[] { "IsOwner", "Message", "AccountNumber", "UserId", });
   }
 
   // @@protoc_insertion_point(outer_class_scope)
