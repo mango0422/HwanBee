@@ -42,7 +42,6 @@ public class DepositService {
 	 * @throws AccountNotFoundException 계좌를 찾을 수 없을 때
 	 * @throws CurrencyNotSupportedException 지원하지 않는 통화일 때
 	 */
-	@Transactional
 	public void processDeposit(DepositRequest request, String depositId) {
 		log.info("입금 처리 시작: depositId={}, accountNumber={}, amount={}, currency={}",
 			depositId, request.getAccountNumber(), request.getAmount(), request.getCurrency());
@@ -95,6 +94,7 @@ public class DepositService {
 	/**
 	 * 입금 기록 저장 (성공)
 	 */
+	@Transactional(transactionManager = "depositTransactionManager")
 	private void saveDepositRecord(DepositRequest request, String depositId, String accountNumber,
 		BigDecimal amount, CurrencyCode currencyCode, DepositStatus status) {
 		saveDepositRecord(request, depositId, accountNumber, amount, currencyCode, status, null);

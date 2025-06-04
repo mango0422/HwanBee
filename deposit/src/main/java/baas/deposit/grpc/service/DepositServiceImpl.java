@@ -93,7 +93,7 @@ public class DepositServiceImpl extends DepositServiceGrpc.DepositServiceImplBas
 	private DepositResponse createSuccessResponse(DepositRequest request, String depositId) {
 		return DepositResponse.newBuilder()
 			.setSuccess(true)
-			.setTransactionId(request.getTransactionId())
+			.setTransactionId(depositId)
 			.setResultMessage(String.format("계좌 %s에 %d %s 입금 완료",
 				request.getAccountNumber(), request.getAmount(), request.getCurrency()))
 			.setProcessedAt(ISO_FORMATTER.format(Instant.now()))
