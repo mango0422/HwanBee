@@ -1,7 +1,6 @@
 package baas.remittance.service;
 
 import baas.remittance.dto.request.RemittanceRequestDto;
-import baas.remittance.entity.AuthType;
 import baas.remittance.entity.Currency;
 import baas.remittance.entity.RemittanceTransaction;
 import baas.remittance.repository.RemittanceTransactionRepository;
@@ -13,7 +12,7 @@ import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
-@Transactional   // 클래스 전체에 걸기
+@Transactional(transactionManager = "remitChainedTx")
 public class RemittanceService {
 
     private final RemittanceTransactionRepository repository;
@@ -27,8 +26,6 @@ public class RemittanceService {
                 .amount(request.amount())
                 .currency(Currency.valueOf(request.currency()))
                 .description(request.description())
-                .authType(AuthType.valueOf(request.authType()))
-                .authVerified(request.authVerified())
                 .build();
         return repository.save(tx);
     }

@@ -11,6 +11,7 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
@@ -78,6 +79,7 @@ public class KafkaProducerConfig {
      * @return 구성된 {@link ProducerFactory} 인스턴스 (키 타입: String, 값 타입: Object).
      */
     @Bean
+    @Primary
     public ProducerFactory<String, Object> producerFactory() {
         // KafkaClusterProperties에서 프로듀서 설정 빌드 (키/값 직렬화기 포함)
         Map<String, Object> producerProps = props.buildProducerConfigs();

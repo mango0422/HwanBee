@@ -57,12 +57,12 @@ public final class Withdrawal {
       "rpose\030\006 \001(\t\022\030\n\020requester_system\030\007 \001(\t\"s\n" +
       "\032CompensateWithdrawResponse\022\017\n\007success\030\001" +
       " \001(\010\022\026\n\016transaction_id\030\002 \001(\t\022\026\n\016result_m" +
-      "essage\030\003 \001(\t\022\024\n\014processed_at\030\004 \001(\t2\220\001\n\017W" +
+      "essage\030\003 \001(\t\022\024\n\014processed_at\030\004 \001(\t2\221\001\n\017W" +
       "ithdrawService\022/\n\010Withdraw\022\020.WithdrawReq" +
-      "uest\032\021.WithdrawResponse\022L\n\021CompensateDep" +
-      "osit\022\032.CompensateWithdrawRequest\032\033.Compe" +
-      "nsateWithdrawResponseB \n\034baas.grpc.accou" +
-      "nt.withdrawalP\001b\006proto3"
+      "uest\032\021.WithdrawResponse\022M\n\022CompensateWit" +
+      "hdraw\022\032.CompensateWithdrawRequest\032\033.Comp" +
+      "ensateWithdrawResponseB \n\034baas.grpc.acco" +
+      "unt.withdrawalP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

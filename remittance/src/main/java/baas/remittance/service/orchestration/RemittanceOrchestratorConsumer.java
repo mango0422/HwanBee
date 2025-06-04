@@ -1,76 +1,97 @@
-// Example structure for RemittanceOrchestratorConsumer
 package baas.remittance.service.orchestration;
 
+import baas.grpc.account.deposit.DepositResponse;
+import baas.grpc.account.withdrawal.WithdrawResponse;
 import baas.remittance.client.grpc.DepositGrpcClient;
 import baas.remittance.client.grpc.WithdrawGrpcClient;
 import baas.remittance.entity.RemittanceStatus;
-import baas.remittance.service.RemittanceTxService; // or RemittanceStatusUpdater
+import baas.remittance.global.exception.RemittanceException;
+import baas.remittance.service.RemittanceTxService;
 import baas.remittance.service.event.RemittanceEvent;
+import io.grpc.StatusRuntimeException;
+import io.netty.handler.timeout.TimeoutException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
-
+@Slf4j
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class RemittanceOrchestratorConsumer {
-    private final WithdrawGrpcClient withdrawGrpcClient;
-    private final DepositGrpcClient depositGrpcClient;
-    private final RemittanceTxService remittanceTxService; // Manages transaction state updates
-    // Or more granularly:
-    // private final RemittanceStatusUpdater statusUpdater;
 
+    private final WithdrawGrpcClient withdrawGrpc;
+    private final DepositGrpcClient  depositGrpc;
+    private final RemittanceTxService txService;
+    private final RemittanceStatusUpdater updater;
 
-    // Example: Consuming from a general status topic
-    @KafkaListener(topics = "remittance.status", groupId = "remittance-orchestrator")
-    public void handleRemittanceStatusEvent(RemittanceEvent event) {
-        log.info("Received remittance event: SagaID={}, Step={}, Amount={}", event.sagaId(), event.stepName(), event.amount());
+    @KafkaListener(
+            topics = "remittance.status",
+            groupId = "remit-orchestrator",
+            containerFactory = "kafkaListenerContainerFactory" // 트랜잭션 리스너 설정 확인
+    )
+    public void on(RemittanceEvent e) {
 
         try {
-            switch (RemittanceStatus.valueOf(event.stepName())) {
-                case PENDING:
-                    // Initial state, trigger withdrawal
-                    log.info("PENDING: Initiating withdrawal for txId: {}", event.sagaId());
-                    // This would typically be done by the API layer initiating the saga.
-                    // If orchestrator needs to kick it off from PENDING:
-                    // withdrawGrpcClient.withdraw(event.sagaId(), event.sourceAccount(), event.amount());
-                    // Then, the callback from withdrawal would publish a WITHDRAWN event.
-                    break;
+            switch (RemittanceStatus.valueOf(e.stepName())) {
 
-                case WITHDRAWN:
-                    // Withdrawal was successful, now trigger deposit
-                    log.info("WITHDRAWN: Initiating deposit for txId: {}", event.sagaId());
-                    depositGrpcClient.deposit(event.sagaId(), event.targetAccount(), event.amount());
-                    // The callback from deposit (if it's also async via Kafka) would publish DEPOSITED.
-                    // Or, if gRPC is synchronous, update status directly.
-                    // remittanceTxService.markDeposited(event.sagaId(), event.amount()); // If deposit gRPC is sync
-                    break;
+                case PENDING -> {
+                    updater.advance(e.sagaId(), StepEvent.WITHDRAW_REQUESTED);
 
-                case DEPOSITED:
-                    // Deposit was successful, remittance is complete (or further steps)
-                    log.info("DEPOSITED: Remittance successful for txId: {}", event.sagaId());
-                    // Potentially publish a REMITTANCE_SUCCESS event or mark transaction as SUCCESS
-                    // remittanceTxService.markSuccess(event.sagaId()); // Assuming a method like this
-                    break;
+                    txService.markWithdrawProcessing(e.sagaId());
+                    WithdrawResponse wr = withdrawGrpc.withdraw(e.sagaId(), e.fromAccount(), e.amount());
 
-                case FAILED:
-                    log.error("FAILED: Remittance failed for txId: {}. Reason might be in another event or DB.", event.sagaId());
-                    // Initiate compensation if necessary, or just log.
-                    // The markFailed in RemittanceTxService already publishes a FAILED event.
-                    break;
+                    if (!wr.getSuccess()) throw new IllegalStateException("Withdraw failed");
+                    txService.markWithdrawn(e.sagaId());   // 내부에서 WITHDRAWN 이벤트 발행
+                }
 
-                default:
-                    log.warn("Unhandled event step: {}", event.stepName());
+                case WITHDRAWN -> {
+                    updater.advance(e.sagaId(), StepEvent.DEPOSIT_REQUESTED);
+
+                    txService.markDepositProcessing(e.sagaId());
+                    DepositResponse dr = depositGrpc.deposit(e.sagaId(), e.toAccount(), e.amount());
+
+                    if (!dr.getSuccess()) throw new IllegalStateException("Deposit failed");
+                    txService.markDeposited(e.sagaId());   // DEPOSITED 이벤트 발행
+                }
+
+                case DEPOSITED -> {
+                    updater.advance(e.sagaId(), StepEvent.SAGA_SUCCEEDED);
+                    log.info("[Orchestrator][{}] Saga succeeded", e.sagaId());
+                }
             }
-        } catch (Exception e) {
-            log.error("Error processing remittance event for txId {}: {}", event.sagaId(), e.getMessage(), e);
-            // The DefaultErrorHandler in KafkaConsumerConfig will handle retries/DLT.
-            // If specific business exception needs to trigger a specific compensation immediately:
-            // remittanceTxService.markFailed(event.sagaId(), "Orchestration error: " + e.getMessage());
-            throw e; // Re-throw to let the infra error handler manage it.
+        } catch (RemittanceException re) {
+            // 도메인 레벨 오류(InsufficientBalance, DuplicateTransaction 등) → 즉시 실패 처리
+            txService.markFailed(e.sagaId(), re.getMessage());
+            return;
+        } catch (StatusRuntimeException sre) {
+            // gRPC DeadlineExceeded, UNAVAILABLE 등
+            log.warn("[Orchestrator][{}] withdraw gRPC 일시 오류: {}", e.sagaId(), sre.getStatus());
+            // 약간의 재시도(예: 1~2회), 아니면 후속 에러 처리 (DLT or 별도 큐)
+            scheduleRetryWithdraw(e.sagaId());
+            return;
+        } catch (TimeoutException te) {
+            // Reactor Mono.timeout 에서 발생
+            log.warn("[Orchestrator][{}] withdraw 호출 타임아웃: {}", e.sagaId(), te.getMessage());
+            scheduleRetryWithdraw(e.sagaId());
+            return;
+        } catch (Exception ex) {
+            // 최후의 예외: 네트워크, DB 오류 등
+            log.error("[Orchestrator][{}] withdraw 예외: {}", e.sagaId(), ex.getMessage(), ex);
+            txService.markFailed(e.sagaId(), ex.getMessage());
+            return;
+        }
+    }
+
+    private void scheduleRetryWithdraw(String txId) {
+        // 단순 예시: 1초 뒤에 다시 PENDING 상태 이벤트를 consumer로 보내도록,
+        // 실제 운영 환경에서는 Dead Letter Queue나 백오프 정책을 사용한다.
+        try {
+            Thread.sleep(1000);
+            // 동일한 PENDING 이벤트 재발행
+            txService.markWithdrawProcessing(txId);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 }

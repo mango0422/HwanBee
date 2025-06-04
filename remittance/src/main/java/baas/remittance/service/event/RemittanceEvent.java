@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 public record RemittanceEvent(
         String sagaId,
         String stepName,
-        String sourceAccount,
-        String targetAccount,
+        String fromAccount,
+        String toAccount,
         BigDecimal amount
 ) {}

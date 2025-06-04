@@ -1,15 +1,18 @@
 package baas.infra.kafka;
 
+import baas.infra.common.HasSagaId;
 import baas.infra.core.CompensatableEventPublisher;
 import baas.infra.kafka.exception.ProducerExceptionHandler;
+import org.apache.kafka.clients.producer.RecordMetadata;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Field;
 import java.time.LocalDateTime;
-import java.util.concurrent.CompletableFuture;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -62,21 +65,23 @@ public class KafkaCompensatableEventPublisher<T> implements CompensatableEventPu
      * @param payload 발행할 이벤트 페이로드(DTO 객체)
      */
     @Override
+    @Transactional
     public void publish(String topic, T payload) {
         injectTimestamp(payload);
-
-        CompletableFuture<SendResult<String, Object>> future = kafkaTemplate.send(topic, payload);
-
-        future.whenComplete((result, ex) -> {
-            if (ex != null) {
-                producerExceptionHandler.handlePublishError(topic, payload, ex);
-            } else if (result != null) {
-                log.debug("[KafkaCompensatableEvent] Sent to topic={} partition={} offset={}",
-                        topic,
-                        result.getRecordMetadata().partition(),
-                        result.getRecordMetadata().offset());
+        try{
+            String key = null;
+            if (payload instanceof HasSagaId sagaAware) {
+                key = sagaAware.sagaId();
             }
-        });
+
+            // 2) 송신 (동기 wait -> 예외 무조건 전파)
+            SendResult<String, Object> result = kafkaTemplate.send(topic, Objects.requireNonNull(key), payload).get();
+            RecordMetadata m = result.getRecordMetadata();
+            log.debug("[KafkaCompensatableEventPublisher] Sent to topic={} partition={} offset={}", m.topic(), m.partition(), m.offset());
+        } catch (Exception e) {
+            // 3) 예외 발생 시 공통 핸들러 호출
+            producerExceptionHandler.handlePublishError(topic, payload, e);
+        }
     }
 
     /**
@@ -96,7 +101,7 @@ public class KafkaCompensatableEventPublisher<T> implements CompensatableEventPu
                 f.setAccessible(true);
                 return f;
             } catch (NoSuchFieldException e) {
-                log.debug("[KafkaCompensatableEventPublisher] '{}에 'timestamp' 필드가 없어 자동 할당을 생략합니다: type={}", clazz.getName(), clazz.getName());
+                log.debug("[KafkaCompEvent] '{} 클래스에 'timestamp' 필드가 없어 자동 할당 생략: type={}", clazz.getName(), e.toString());
                 return null;
             }
         });
@@ -107,9 +112,7 @@ public class KafkaCompensatableEventPublisher<T> implements CompensatableEventPu
                     field.set(payload, LocalDateTime.now());
                 }
             } catch (IllegalAccessException e) {
-                log.warn("[KafkaCompensatableEventPublisher] timestamp 자동 세팅 실패: 접근 불가: type={}", clazz.getName(), e);
-            } catch (Exception e) {
-                log.warn("[KafkaCompensatableEventPublisher] timestamp 자동 세팅 중 예외 발생: type={}", clazz.getName(), e);
+                log.warn("[KafkaCompEvent] timestamp 자동 세팅 실패: type={}", e.toString());
             }
         }
     }
