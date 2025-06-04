@@ -26,7 +26,7 @@ public class RemittanceIntegrationTest {
             .withPassword("testpass");
 
     @Container
-    public static KafkaContainer kafkaContainer = new KafkaContainer("confluentinc/cp-kafka:latest");
+    public static KafkaContainer kafkaContainer = new KafkaContainer("apache/kafka:latest");
 
     @Container
     @SuppressWarnings("resource")
