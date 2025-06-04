@@ -39,7 +39,7 @@ public class WithdrawGrpcClient {
                         ? GrpcClientErrorHandler.map(sre, true)   // true → Withdraw 에러
                         : e,
                 Duration.ofSeconds(3),
-                2
+                2 , "withdraw"  // gRPC 메서드 이름
         );
     }
 
@@ -54,7 +54,7 @@ public class WithdrawGrpcClient {
                 () -> stub.withDeadlineAfter(3, SECONDS).compensateWithdraw(req),   // ★ proto 이름 유의
                 CompensateWithdrawResponse::getSuccess,
                 this::mapError,
-                Duration.ofSeconds(3), 2);
+                Duration.ofSeconds(3), 2, "withdraw");
     }
 
     private Throwable mapError(Throwable t) {

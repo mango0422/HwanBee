@@ -1,6 +1,8 @@
 package baas.remittance.client.grpc;
 
 import com.google.common.util.concurrent.*;
+import io.grpc.StatusRuntimeException;
+import java.util.concurrent.TimeoutException;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 import reactor.util.retry.Retry;
@@ -25,17 +27,21 @@ public class GrpcClientHelper {
             Function<Resp, Boolean> successFn,
             Function<Throwable, Throwable> errMapper,
             Duration timeout,
-            int maxRetries) {
-
+            int maxRetries,
+            String grpcMethodName  // 예: "withdraw", "deposit"
+    ) {
         return Mono.defer(() -> {
                     // 1) Supplier에서 ListenableFuture<T> 얻어서 CompletableFuture로 변환
+                    log.debug("[gRPC → {}] 호출 시작", grpcMethodName);
                     Mono<Resp> fromFutureMono = Mono.fromFuture(() -> toCompletableFuture(supplier.get()));
 
                     // 2) 응답이 오면 successFn 검사 → false 면 ISE 던지기
                     return fromFutureMono.flatMap(resp -> {
+                        log.debug("[gRPC ← {}] 응답 도착, success={}", grpcMethodName, successFn.apply(resp));
                         if (successFn.apply(resp)) {
                             return Mono.just(resp);
                         } else {
+                            log.warn("[gRPC ← {}] 응답은 왔지만 success=false", grpcMethodName);
                             return Mono.error(new IllegalStateException("gRPC 응답 실패"));
                         }
                     });
@@ -43,15 +49,21 @@ public class GrpcClientHelper {
                 // 3) timeout 적용
                 .timeout(timeout)
                 // 4) maxRetries만큼 재시도
-                .retry(maxRetries)
+                .retryWhen(
+                        Retry.backoff(maxRetries, Duration.ofMillis(200))
+                        .maxBackoff(Duration.ofSeconds(2))
+                        .filter(ex -> ex instanceof StatusRuntimeException || ex instanceof TimeoutException)
+                )
                 // 5) 재시도까지 모두 소진한 뒤(onError 시)에만 errMapper 적용
                 .onErrorMap(original -> {
+                    log.error("[gRPC] {} 에서 에러 발생: {}", grpcMethodName, original.toString());
                     // (a) success=false로 던진 ISE인 경우: 그대로 던진다
                     if (original instanceof IllegalStateException
                             && original.getMessage().equals("gRPC 응답 실패")) {
                         return original;
                     }
                     // (b) 그 외(통신 예외, TimeoutException 등)일 경우: errMapper를 거쳐서 던진다
+                    log.error("[gRPC] {} 에서 최종 에러: {}", grpcMethodName, original.toString());
                     return errMapper.apply(original);
                 });
     }
@@ -61,9 +73,11 @@ public class GrpcClientHelper {
             Function<Resp, Boolean> success,
             Function<Throwable, Throwable> errMapper,
             Duration timeout,
-            int maxRetries) {
+            int maxRetries,
+            String grpcMethodName // 예: "withdraw", "deposit"
+    )  {
 
-        return unary(supplier, success, errMapper, timeout, maxRetries)
+        return unary(supplier, success, errMapper, timeout, maxRetries, grpcMethodName)
                 .block();   // <─ 호출부에서 block 대신 Helper에서 처리
     }
 

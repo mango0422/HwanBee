@@ -48,7 +48,7 @@ public class GrpcClientHelperTest {
 
         // 5. timeout 1초, maxRetries 0 (재시도 없이 바로 block)
         DummyResponse actual = GrpcClientHelper.unarySync(
-                supplier, successFn, errMapper, Duration.ofSeconds(1), 0
+                supplier, successFn, errMapper, Duration.ofSeconds(1), 0, "test"
         );
 
         assertSame(response, actual, "success=true인 경우, 동일 객체가 반환되어야 한다.");
@@ -77,7 +77,7 @@ public class GrpcClientHelperTest {
         // success=false → Mono.error(new IllegalStateException("gRPC 응답 실패")) → block() 시 IllegalStateException
         assertThrows(IllegalStateException.class, () ->
                         GrpcClientHelper.unarySync(
-                                supplier, successFn, errMapper, Duration.ofSeconds(1), 0
+                                supplier, successFn, errMapper, Duration.ofSeconds(1), 0, "test"
                         ),
                 "success=false인 경우 IllegalStateException이 발생해야 한다."
         );
@@ -109,7 +109,7 @@ public class GrpcClientHelperTest {
         // block() 시, Mono에러가 errMapper를 거쳐 IllegalArgumentException으로 바뀌어 던져짐
         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () ->
                 GrpcClientHelper.unarySync(
-                        supplier, successFn, errMapper, Duration.ofSeconds(1), 0
+                        supplier, successFn, errMapper, Duration.ofSeconds(1), 0, "test"
                 )
         );
         assertEquals("mapped", thrown.getMessage());
@@ -138,7 +138,7 @@ public class GrpcClientHelperTest {
         // block() 내부에서 Mono.timeout(100ms) → reactor.core.Exceptions$TimeoutException
         assertThrows(Exception.class, () ->
                         GrpcClientHelper.unarySync(
-                                supplier, successFn, errMapper, Duration.ofMillis(100), 0
+                                supplier, successFn, errMapper, Duration.ofMillis(100), 0, "test"
                         ),
                 "미완료 Future 시 TimeoutException 혹은 그 래퍼 예외가 발생해야 한다."
         );
@@ -165,7 +165,7 @@ public class GrpcClientHelperTest {
         Function<Throwable, Throwable> errMapper = t -> new RuntimeException("mapped:" + t.getMessage());
 
         Mono<DummyResponse> okMono = GrpcClientHelper.unary(
-                okSupplier, successFn, errMapper, Duration.ofSeconds(1), 0
+                okSupplier, successFn, errMapper, Duration.ofSeconds(1), 0, "test"
         );
 
         StepVerifier.create(okMono)
@@ -176,7 +176,7 @@ public class GrpcClientHelperTest {
         Supplier<ListenableFuture<DummyResponse>> falseSupplier =
                 () -> Futures.immediateFuture(new DummyResponse(false));
         Mono<DummyResponse> failMono = GrpcClientHelper.unary(
-                falseSupplier, successFn, errMapper, Duration.ofSeconds(1), 0
+                falseSupplier, successFn, errMapper, Duration.ofSeconds(1), 0, "test"
         );
 
         StepVerifier.create(failMono)
@@ -191,7 +191,7 @@ public class GrpcClientHelperTest {
                 () -> Futures.immediateFailedFuture(npe);
 
         Mono<DummyResponse> errMono = GrpcClientHelper.unary(
-                exSupplier, successFn, t -> new IllegalStateException("mappedErr"), Duration.ofSeconds(1), 0
+                exSupplier, successFn, t -> new IllegalStateException("mappedErr"), Duration.ofSeconds(1), 0, "test"
         );
 
         StepVerifier.create(errMono)
@@ -233,11 +233,11 @@ public class GrpcClientHelperTest {
 
         // timeout=100ms, maxRetries=1 (즉, 첫 번째 실패 후 두 번째 시도 재시도)
         Mono<DummyResponse> retryMono = GrpcClientHelper.unary(
-                supplier, successFn, errMapper, Duration.ofMillis(100), 1
+                supplier, successFn, errMapper, Duration.ofMillis(100), 1, "test"
         );
 
         StepVerifier.create(retryMono)
-                .expectNextMatches(resp -> resp.getSuccess())
+                .expectNextMatches(DummyResponse::getSuccess)
                 .verifyComplete();
 
         // 호출 횟수는 총 2번이어야 함

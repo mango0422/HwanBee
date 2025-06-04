@@ -38,7 +38,7 @@ public class DepositGrpcClient {
                         ? GrpcClientErrorHandler.map(sre, false)  // false → Deposit 에러
                         : e,
                 Duration.ofSeconds(3),
-                2
+                2, "deposit" // gRPC 메서드 이름
         );
     }
 
@@ -52,13 +52,13 @@ public class DepositGrpcClient {
         return GrpcClientHelper.unary(
                 () -> stub.withDeadlineAfter(3, SECONDS).compensateDeposit(req),
                 CompensateDepositResponse::getSuccess,
-                this::mapError,
-                Duration.ofSeconds(3), 2);
+                this::mapError,  // false → Deposit 에러
+                Duration.ofSeconds(3), 2, "deposit");
     }
 
     private Throwable mapError(Throwable t) {
         return t instanceof StatusRuntimeException sre
-                ? GrpcClientErrorHandler.map(sre, true)
+                ? GrpcClientErrorHandler.map(sre, false)
                 : t;
     }
 }
