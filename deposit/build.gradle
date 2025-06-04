@@ -8,6 +8,8 @@ dependencies {
     // 내부 모듈 의존성
     implementation project(':infra')          // 인프라 계층 모듈 (데이터베이스, 메시징 등)
     implementation project(':proto-interface') // gRPC 프로토콜 버퍼 인터페이스
+    implementation project(':account-domain')         // 계좌 도메인 모듈
+    implementation project(':common')      // common 모듈
 
     // Armeria & gRPC 관련 의존성
     // Armeria Core + gRPC + Spring Integration
