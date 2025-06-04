@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package accountownership;
+
+option java_package = "baas.grpc.account.accountownership";
+option java_outer_classname = "AccountOwnershipProto";
+option java_multiple_files = true;
+
+service AccountOwnershipService {
+  rpc CheckOwnership (CheckOwnershipRequest) returns (CheckOwnershipResponse);
+}
+
+message CheckOwnershipRequest {
+  string accountNumber = 1;    // 계좌 번호
+  int64 userId = 2;            // 사용자 ID
+  string currencyCode = 3;     // 통화 코드 (e.g., KRW, USD)
+}
+
+message CheckOwnershipResponse {
+  bool isOwner = 1;            // 소유 여부
+  string message = 2;          // 상태 메시지 (선택적으로 사용)
+}
