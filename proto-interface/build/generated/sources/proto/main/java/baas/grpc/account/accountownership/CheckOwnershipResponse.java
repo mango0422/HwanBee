@@ -17,6 +17,7 @@ private static final long serialVersionUID = 0L;
   }
   private CheckOwnershipResponse() {
     message_ = "";
+    accountNumber_ = "";
   }
 
   @java.lang.Override
@@ -101,6 +102,68 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int ACCOUNTNUMBER_FIELD_NUMBER = 3;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object accountNumber_ = "";
+  /**
+   * <pre>
+   * 계좌 번호
+   * </pre>
+   *
+   * <code>string accountNumber = 3;</code>
+   * @return The accountNumber.
+   */
+  @java.lang.Override
+  public java.lang.String getAccountNumber() {
+    java.lang.Object ref = accountNumber_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      accountNumber_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * 계좌 번호
+   * </pre>
+   *
+   * <code>string accountNumber = 3;</code>
+   * @return The bytes for accountNumber.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getAccountNumberBytes() {
+    java.lang.Object ref = accountNumber_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      accountNumber_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int USERID_FIELD_NUMBER = 4;
+  private long userId_ = 0L;
+  /**
+   * <pre>
+   * 사용자 ID
+   * </pre>
+   *
+   * <code>int64 userId = 4;</code>
+   * @return The userId.
+   */
+  @java.lang.Override
+  public long getUserId() {
+    return userId_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -121,6 +184,12 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 2, message_);
     }
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(accountNumber_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, accountNumber_);
+    }
+    if (userId_ != 0L) {
+      output.writeInt64(4, userId_);
+    }
     getUnknownFields().writeTo(output);
   }
 
@@ -136,6 +205,13 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, message_);
+    }
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(accountNumber_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, accountNumber_);
+    }
+    if (userId_ != 0L) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(4, userId_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -156,6 +232,10 @@ private static final long serialVersionUID = 0L;
         != other.getIsOwner()) return false;
     if (!getMessage()
         .equals(other.getMessage())) return false;
+    if (!getAccountNumber()
+        .equals(other.getAccountNumber())) return false;
+    if (getUserId()
+        != other.getUserId()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -172,6 +252,11 @@ private static final long serialVersionUID = 0L;
         getIsOwner());
     hash = (37 * hash) + MESSAGE_FIELD_NUMBER;
     hash = (53 * hash) + getMessage().hashCode();
+    hash = (37 * hash) + ACCOUNTNUMBER_FIELD_NUMBER;
+    hash = (53 * hash) + getAccountNumber().hashCode();
+    hash = (37 * hash) + USERID_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+        getUserId());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -305,6 +390,8 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       isOwner_ = false;
       message_ = "";
+      accountNumber_ = "";
+      userId_ = 0L;
       return this;
     }
 
@@ -343,6 +430,12 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.message_ = message_;
+      }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        result.accountNumber_ = accountNumber_;
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.userId_ = userId_;
       }
     }
 
@@ -398,6 +491,14 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000002;
         onChanged();
       }
+      if (!other.getAccountNumber().isEmpty()) {
+        accountNumber_ = other.accountNumber_;
+        bitField0_ |= 0x00000004;
+        onChanged();
+      }
+      if (other.getUserId() != 0L) {
+        setUserId(other.getUserId());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -434,6 +535,16 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
+            case 26: {
+              accountNumber_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 26
+            case 32: {
+              userId_ = input.readInt64();
+              bitField0_ |= 0x00000008;
+              break;
+            } // case 32
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -583,6 +694,142 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       message_ = value;
       bitField0_ |= 0x00000002;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object accountNumber_ = "";
+    /**
+     * <pre>
+     * 계좌 번호
+     * </pre>
+     *
+     * <code>string accountNumber = 3;</code>
+     * @return The accountNumber.
+     */
+    public java.lang.String getAccountNumber() {
+      java.lang.Object ref = accountNumber_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        accountNumber_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * 계좌 번호
+     * </pre>
+     *
+     * <code>string accountNumber = 3;</code>
+     * @return The bytes for accountNumber.
+     */
+    public com.google.protobuf.ByteString
+        getAccountNumberBytes() {
+      java.lang.Object ref = accountNumber_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        accountNumber_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * 계좌 번호
+     * </pre>
+     *
+     * <code>string accountNumber = 3;</code>
+     * @param value The accountNumber to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAccountNumber(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      accountNumber_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * 계좌 번호
+     * </pre>
+     *
+     * <code>string accountNumber = 3;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAccountNumber() {
+      accountNumber_ = getDefaultInstance().getAccountNumber();
+      bitField0_ = (bitField0_ & ~0x00000004);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * 계좌 번호
+     * </pre>
+     *
+     * <code>string accountNumber = 3;</code>
+     * @param value The bytes for accountNumber to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAccountNumberBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      accountNumber_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+
+    private long userId_ ;
+    /**
+     * <pre>
+     * 사용자 ID
+     * </pre>
+     *
+     * <code>int64 userId = 4;</code>
+     * @return The userId.
+     */
+    @java.lang.Override
+    public long getUserId() {
+      return userId_;
+    }
+    /**
+     * <pre>
+     * 사용자 ID
+     * </pre>
+     *
+     * <code>int64 userId = 4;</code>
+     * @param value The userId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUserId(long value) {
+
+      userId_ = value;
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * 사용자 ID
+     * </pre>
+     *
+     * <code>int64 userId = 4;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUserId() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      userId_ = 0L;
       onChanged();
       return this;
     }

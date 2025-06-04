@@ -36,4 +36,34 @@ public interface CheckOwnershipResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMessageBytes();
+
+  /**
+   * <pre>
+   * 계좌 번호
+   * </pre>
+   *
+   * <code>string accountNumber = 3;</code>
+   * @return The accountNumber.
+   */
+  java.lang.String getAccountNumber();
+  /**
+   * <pre>
+   * 계좌 번호
+   * </pre>
+   *
+   * <code>string accountNumber = 3;</code>
+   * @return The bytes for accountNumber.
+   */
+  com.google.protobuf.ByteString
+      getAccountNumberBytes();
+
+  /**
+   * <pre>
+   * 사용자 ID
+   * </pre>
+   *
+   * <code>int64 userId = 4;</code>
+   * @return The userId.
+   */
+  long getUserId();
 }
