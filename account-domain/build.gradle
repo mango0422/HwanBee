@@ -1,7 +1,24 @@
+ext {
+    grpcVersion = '1.70.0'
+    armeriaVersion = '1.32.5'
+    prometheusClientVersion = '0.16.0'
+}
 
 dependencies {
     // common 및 infra 모듈 의존성
+    implementation project(':account-domain')
     implementation project(':common')
+    implementation project(':proto-interface')
+
+    // Armeria & gRPC 관련 의존성
+    implementation "com.linecorp.armeria:armeria-spring-boot3-starter:${armeriaVersion}"
+    implementation "com.linecorp.armeria:armeria-grpc:${armeriaVersion}"
+    implementation "com.linecorp.armeria:armeria-logback:${armeriaVersion}"
+
+    // Prometheus Java Client
+    implementation "io.prometheus:simpleclient:${prometheusClientVersion}"
+    implementation "io.prometheus:simpleclient_hotspot:${prometheusClientVersion}"
+    implementation "io.prometheus:simpleclient_common:${prometheusClientVersion}"
 
     // Spring Boot 스타터
     implementation 'org.springframework.boot:spring-boot-starter'
@@ -9,21 +26,53 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-web'
 
+    // 보안 관련
+    implementation 'org.springframework.security:spring-security-crypto'
+
+    // API 문서화
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.7.0'
+
     // 데이터베이스
     implementation 'com.mysql:mysql-connector-j:8.1.0'
+
+    // gRPC 의존성 - 버전 통일
+    implementation "io.grpc:grpc-netty-shaded:${grpcVersion}"
+    implementation "io.grpc:grpc-protobuf:${grpcVersion}"
+    implementation "io.grpc:grpc-stub:${grpcVersion}"
+    implementation "io.grpc:grpc-api:${grpcVersion}"  // 추가
+    implementation 'com.google.protobuf:protobuf-java:3.25.1'  // 버전 업데이트
+
+    // 테스트
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'com.linecorp.armeria:armeria-junit5'
+    testImplementation "io.grpc:grpc-testing:${grpcVersion}"  // 버전 통일
+    testImplementation 'org.mockito:mockito-core'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
 
     // Lombok
     compileOnly 'org.projectlombok:lombok:1.18.24'
     annotationProcessor 'org.projectlombok:lombok:1.18.24'
-
-    // 보안 관련
-    implementation 'org.springframework.security:spring-security-crypto'
-
-    // 테스트
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('test') {
-    useJUnitPlatform()
+// gRPC 충돌 해결을 위한 의존성 제외
+configurations.all {
+    resolutionStrategy {
+        force "io.grpc:grpc-netty-shaded:${grpcVersion}"
+        force "io.grpc:grpc-protobuf:${grpcVersion}"
+        force "io.grpc:grpc-stub:${grpcVersion}"
+        force "io.grpc:grpc-api:${grpcVersion}"
+    }
+}
+
+bootJar {
+    enabled = true
+    archiveBaseName = 'account-service'
+}
+
+jar {
+    enabled = false
+}
+
+springBoot {
+    mainClass = 'baas.account.AccountApplication'
 }
