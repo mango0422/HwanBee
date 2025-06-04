@@ -22,18 +22,38 @@ public class GrpcClientHelper {
     /** ★ 모든 Unary RPC 공통 호출 */
     public static <Resp> Mono<Resp> unary(
             Supplier<ListenableFuture<Resp>> supplier,
-            Function<Resp, Boolean> success,
+            Function<Resp, Boolean> successFn,
             Function<Throwable, Throwable> errMapper,
             Duration timeout,
             int maxRetries) {
 
-        return Mono.fromFuture(toCompletableFuture(supplier.get()))
+        return Mono.defer(() -> {
+                    // 1) Supplier에서 ListenableFuture<T> 얻어서 CompletableFuture로 변환
+                    Mono<Resp> fromFutureMono = Mono.fromFuture(() -> toCompletableFuture(supplier.get()));
+
+                    // 2) 응답이 오면 successFn 검사 → false 면 ISE 던지기
+                    return fromFutureMono.flatMap(resp -> {
+                        if (successFn.apply(resp)) {
+                            return Mono.just(resp);
+                        } else {
+                            return Mono.error(new IllegalStateException("gRPC 응답 실패"));
+                        }
+                    });
+                })
+                // 3) timeout 적용
                 .timeout(timeout)
-                .flatMap(r -> success.apply(r)
-                        ? Mono.just(r)
-                        : Mono.error(new IllegalStateException("gRPC 응답 실패")))
-                .retryWhen(Retry.backoff(maxRetries, Duration.ofMillis(200)))
-                .onErrorMap(errMapper);
+                // 4) maxRetries만큼 재시도
+                .retry(maxRetries)
+                // 5) 재시도까지 모두 소진한 뒤(onError 시)에만 errMapper 적용
+                .onErrorMap(original -> {
+                    // (a) success=false로 던진 ISE인 경우: 그대로 던진다
+                    if (original instanceof IllegalStateException
+                            && original.getMessage().equals("gRPC 응답 실패")) {
+                        return original;
+                    }
+                    // (b) 그 외(통신 예외, TimeoutException 등)일 경우: errMapper를 거쳐서 던진다
+                    return errMapper.apply(original);
+                });
     }
 
     public static <Resp> Resp unarySync(
@@ -47,19 +67,20 @@ public class GrpcClientHelper {
                 .block();   // <─ 호출부에서 block 대신 Helper에서 처리
     }
 
-    public static <T> CompletableFuture<T> toCompletableFuture(ListenableFuture<T> future) {
-        CompletableFuture<T> completable = new CompletableFuture<>();
-        Futures.addCallback(future, new FutureCallback<>() {
-            @Override
-            public void onSuccess(T result) {
-                completable.complete(result);
+    /**
+     * ListenableFuture<T>를 CompletableFuture<T>로 변환하는 헬퍼.
+     * Guava ListenableFuture<T>에 리스너를 달아서, 완료되면 CompletableFuture에 완전하게 옮겨 준다.
+     */
+    private static <T> CompletableFuture<T> toCompletableFuture(ListenableFuture<T> lf) {
+        CompletableFuture<T> cf = new CompletableFuture<>();
+        lf.addListener(() -> {
+            try {
+                // Guava Future 완료 시점에 get()을 호출해서 결과를 꺼낸다
+                cf.complete(lf.get());
+            } catch (Throwable ex) {
+                cf.completeExceptionally(ex);
             }
-
-            @Override
-            public void onFailure(Throwable t) {
-                completable.completeExceptionally(t);
-            }
-        }, MoreExecutors.directExecutor());
-        return completable;
+        }, Runnable::run);
+        return cf;
     }
 }

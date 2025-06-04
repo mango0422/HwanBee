@@ -36,7 +36,7 @@ public class WithdrawGrpcClient {
                 () -> stub.withDeadlineAfter(3, SECONDS).withdraw(req),
                 WithdrawResponse::getSuccess,
                 e -> e instanceof StatusRuntimeException sre
-                        ? GrpcClientErrorHandler.map(sre, true)
+                        ? GrpcClientErrorHandler.map(sre, true)   // true → Withdraw 에러
                         : e,
                 Duration.ofSeconds(3),
                 2

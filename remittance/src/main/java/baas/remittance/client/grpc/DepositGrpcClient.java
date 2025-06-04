@@ -35,7 +35,7 @@ public class DepositGrpcClient {
                 () -> stub.withDeadlineAfter(3, SECONDS).deposit(req),
                 DepositResponse::getSuccess,
                 e -> e instanceof StatusRuntimeException sre
-                        ? GrpcClientErrorHandler.map(sre, true)
+                        ? GrpcClientErrorHandler.map(sre, false)  // false → Deposit 에러
                         : e,
                 Duration.ofSeconds(3),
                 2
