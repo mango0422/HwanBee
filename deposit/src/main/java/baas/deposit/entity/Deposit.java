@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
  * 송금 요청에 의한 입금 정보를 저장합니다.
  */
 @Entity
-@Table(name = "deposit")
+@Table(name = "deposits")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Deposit extends BaseTimeEntity {
