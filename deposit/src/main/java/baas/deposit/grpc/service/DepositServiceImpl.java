@@ -75,7 +75,7 @@ public class DepositServiceImpl extends DepositServiceGrpc.DepositServiceImplBas
 			throw new IllegalArgumentException(ErrorMessages.ACCOUNT_NUMBER_REQUIRED);
 		}
 
-		if (request.getAmount() <= 0) {
+		if (request.getAmount() < 0) {
 			throw new IllegalArgumentException(ErrorMessages.AMOUNT_MUST_BE_POSITIVE);
 		}
 

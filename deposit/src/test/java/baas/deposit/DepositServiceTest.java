@@ -18,8 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import baas.accountdomain.entity.common.CurrencyCode;
 import baas.deposit.entity.DepositStatus;
-import baas.deposit.grpc.exception.ErrorMessages;
-import baas.deposit.grpc.service.DepositRequestValidator;
 import baas.deposit.repository.DepositRepository;
 import baas.deposit.service.DepositService;
 import baas.deposit.service.AccountDepositService;
