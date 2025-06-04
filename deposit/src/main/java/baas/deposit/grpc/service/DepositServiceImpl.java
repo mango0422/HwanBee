@@ -5,7 +5,6 @@ import java.time.Instant;
 import org.springframework.stereotype.Component;
 
 import baas.deposit.grpc.exception.ErrorMessages;
-import baas.deposit.repository.AccountRepository;
 import baas.deposit.service.DepositService;
 import baas.deposit.service.TransactionIdGenerator;
 import baas.grpc.account.deposit.DepositRequest;
@@ -15,8 +14,6 @@ import io.grpc.stub.StreamObserver;
 
 import java.time.format.DateTimeFormatter;
 
-
-import io.grpc.Status;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
