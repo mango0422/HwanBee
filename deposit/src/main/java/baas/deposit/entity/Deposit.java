@@ -3,6 +3,7 @@ package baas.deposit.entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import baas.accountdomain.entity.common.CurrencyCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
