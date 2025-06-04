@@ -76,7 +76,7 @@ public class SimpleChainedTransactionManager implements PlatformTransactionManag
             } catch (RuntimeException ex) {
                 firstException = ex;
 
-                // 앞쪽 TM(인덱스 0~i-1) rollback 시도
+                // 1) 이미 커밋된 앞쪽 TM(0~i-1)들은 역순으로 롤백
                 for (int j = i - 1; j >= 0; j--) {
                     PlatformTransactionManager undoTm = delegates.get(j);
                     TransactionStatus undoTs = statuses.get(j);
@@ -84,7 +84,17 @@ public class SimpleChainedTransactionManager implements PlatformTransactionManag
                         undoTm.rollback(undoTs);
                     } catch (RuntimeException ignore) {
                         // 이미 커밋되었거나 롤백 불가 상태
-                        // TODO: 운영 모니터링 경고 (Slack/Email) 추가 가능
+                    }
+                }
+
+                // 2) (중요) 아직 커밋되지 않은 뒤쪽 TM(i+1~end)들도 모두 롤백
+                for (int k = delegates.size() - 1; k > i; k--) {
+                    PlatformTransactionManager pendingTm = delegates.get(k);
+                    TransactionStatus pendingTs = statuses.get(k);
+                    try {
+                        pendingTm.rollback(pendingTs);
+                    } catch (RuntimeException ignore) {
+                        // 이미 롤백되었거나, 에러 발생 시 모니터링 필요
                     }
                 }
                 break;

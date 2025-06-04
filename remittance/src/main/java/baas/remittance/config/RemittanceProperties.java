@@ -14,7 +14,7 @@ import java.time.Duration;
 public class RemittanceProperties {
     /**
      * 송금 사가 멱등성 캐시 TTL (기본 10분)
-     * application.yaml - remittance.idempotency-tto: 10m
+     * application.yaml - remittance.idempotency-ttl: 10m
      * 송금 트랜잭션의 멱등성 보장을 위해 Redis 캐시를 사용합니다.
      */
     private Duration idempotencyTtl = Duration.ofMinutes(10);
