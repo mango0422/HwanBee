@@ -3,8 +3,10 @@ package baas.account.config;
 import baas.grpc.account.verification.VerificationTransferServiceGrpc;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -20,6 +22,7 @@ public class VerificationGrpcClientConfig {
 	// gRPC 채널 인스턴스 (애플리케이션 종료 시 안전하게 종료하기 위해 필드로 선언)
 	private ManagedChannel verificationChannel;
 
+
 	/**
 	 * 인증 송금 gRPC 서버에 연결할 채널 생성
 	 * @param host verification gRPC 서버의 호스트명 (application.yml에서 주입)
@@ -30,6 +33,7 @@ public class VerificationGrpcClientConfig {
 	public ManagedChannel verificationChannel(
 		@Value("${spring.grpc.verification.host}") String host,
 		@Value("${spring.grpc.verification.port}") int port) {
+		System.out.println("Connecting to Verification gRPC server at " + host + ":" + port);
 		this.verificationChannel = ManagedChannelBuilder
 			.forAddress(host, port)
 			.usePlaintext() // 개발 환경에서는 평문 사용, 운영에서는 TLS 전환 권장
