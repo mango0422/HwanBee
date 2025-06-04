@@ -57,6 +57,9 @@ public class RemittanceTransaction extends BaseTimeEntity {
     }
 
     public void updateStatus(RemittanceStatus status) {
+        if(!this.status.isValidTransition(status)){
+            throw new IllegalStateException("Invalid status transition from " + this.status + " to " + status);
+        }
         this.status = status;
     }
 

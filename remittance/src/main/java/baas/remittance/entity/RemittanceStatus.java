@@ -37,4 +37,18 @@ public enum RemittanceStatus {
     private static RemittanceStatus illegal(StepEvent ev) {
         throw new IllegalStateException("잘못된 상태 전이: " + ev);
     }
+
+    /** 상태 전이 유효성 검사 */
+    public boolean isValidTransition(RemittanceStatus nextStatus) {
+        for(StepEvent ev : StepEvent.values()) {
+            try {
+                if (this.next(ev) == nextStatus) {
+                    return true;
+                }
+            } catch (IllegalStateException e) {
+                // 무시하고 다음 이벤트로 진행
+            }
+        }
+        return false;
+    }
 }

@@ -1,5 +1,6 @@
 package baas.remittance.config;
 
+import org.springframework.lang.NonNull;
 import org.springframework.transaction.HeuristicCompletionException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -42,6 +43,7 @@ public class SimpleChainedTransactionManager implements PlatformTransactionManag
      * ① 전달된 TM들 각자 getTransaction(def) 호출 → 모두 트랜잭션 시작
      */
     @Override
+    @NonNull
     public TransactionStatus getTransaction(TransactionDefinition definition) throws TransactionException {
         List<TransactionStatus> statuses = new ArrayList<>(delegates.size());
         for (PlatformTransactionManager tm : delegates) {
@@ -60,7 +62,7 @@ public class SimpleChainedTransactionManager implements PlatformTransactionManag
      *    2-3) 맨 마지막에 HeuristicCompletionException 던져 “부분 커밋” 상태 알림
      */
     @Override
-    public void commit(TransactionStatus status) throws TransactionException {
+    public void commit(@NonNull TransactionStatus status) throws TransactionException {
         MultiTransactionStatus mts = (MultiTransactionStatus) status;
         RuntimeException firstException = null;
 
@@ -114,7 +116,7 @@ public class SimpleChainedTransactionManager implements PlatformTransactionManag
      * ③ rollback(): 역순으로 TM들을 rollback
      */
     @Override
-    public void rollback(TransactionStatus status) throws TransactionException {
+    public void rollback(@NonNull TransactionStatus status) throws TransactionException {
         MultiTransactionStatus mts = (MultiTransactionStatus) status;
         List<TransactionStatus> statuses = mts.statuses;
 
@@ -175,17 +177,18 @@ public class SimpleChainedTransactionManager implements PlatformTransactionManag
         }
 
         @Override
+        @NonNull
         public Object createSavepoint() throws TransactionException {
             return statuses.get(0).createSavepoint();
         }
 
         @Override
-        public void rollbackToSavepoint(Object savepoint) throws TransactionException {
+        public void rollbackToSavepoint(@NonNull Object savepoint) throws TransactionException {
             statuses.get(0).rollbackToSavepoint(savepoint);
         }
 
         @Override
-        public void releaseSavepoint(Object savepoint) throws TransactionException {
+        public void releaseSavepoint(@NonNull Object savepoint) throws TransactionException {
             statuses.get(0).releaseSavepoint(savepoint);
         }
     }
