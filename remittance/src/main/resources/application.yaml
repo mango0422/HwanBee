@@ -16,18 +16,12 @@ spring:
       hibernate:
         format_sql: true
   kafka:
+    producer:
+      transaction-id-prefix: remittance-tx-
     consumer:
       enable-auto-commit: false
     listener:
       ack-mode: RECORD
-  data:
-    redis:
-      host: ${infra.redis.host}
-      port: ${infra.redis.port}
-      database: ${infra.redis.database}
-      cluster:
-        nodes: ${REDIS_CLUSTER_NODES:localhost:6379}
-        max-redirects: ${REDIS_CLUSTER_MAX_REDIRECTS:3}
   session:
     timeout: 30m  # 기본 세션 만료 시간 (기본값: 1800초)
     redis:
@@ -44,16 +38,24 @@ spring:
     withdraw:
       host: ${GRPC_WITHDRAW_HOST:localhost}
       port: ${GRPC_WITHDRAW_PORT:6566}
+  data:
+    redis:
+#      cluster:
+#        nodes:
+#          - ${REDIS_CLUSTER_HOST}:7001
+#          - ${REDIS_CLUSTER_HOST}:7002
+#          - ${REDIS_CLUSTER_HOST}:7003
+#          - ${REDIS_CLUSTER_HOST}:7004
+#          - ${REDIS_CLUSTER_HOST}:7005
+#          - ${REDIS_CLUSTER_HOST}:7006
+#        max-redirects: ${REDIS_CLUSTER_MAX_REDIRECTS:3}
+      password: ${REDIS_CLUSTER_PASSWORD}
 
 infra:
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     transactional-timeout: ${KAFKA_TRANSACTION_TIMEOUT:10000}s
     producer-client-id-prefix: remittance
-  redis:
-    host: ${REDIS_HOST:localhost}
-    port: ${REDIS_PORT:6379}
-    database: 0
 
 remittance:
   idempotency-ttl: 10m
