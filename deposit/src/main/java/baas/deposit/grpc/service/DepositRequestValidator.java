@@ -1,5 +1,7 @@
 package baas.deposit.grpc.service;
 
+import static baas.accountdomain.entity.common.CurrencyCode.*;
+
 import org.springframework.stereotype.Component;
 
 import baas.deposit.grpc.exception.ErrorMessages;
@@ -37,7 +39,7 @@ public class DepositRequestValidator {
 	}
 
 	private void validateAmount(long amount) {
-		if (amount <= 0) {
+		if (amount < 0) {
 			throw new IllegalArgumentException(ErrorMessages.AMOUNT_MUST_BE_POSITIVE);
 		}
 	}
@@ -48,9 +50,7 @@ public class DepositRequestValidator {
 		}
 
 		// 통화 코드 형식 검증 (예: KRW, USD 등)
-		if (!currency.matches("[A-Z]{3}")) {
-			throw new IllegalArgumentException(ErrorMessages.INVALID_CURRENCY_FORMAT);
-		}
+		fromCodeForGrpc(currency);
 	}
 }
 
