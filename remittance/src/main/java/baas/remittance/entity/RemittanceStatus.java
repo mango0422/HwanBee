@@ -18,14 +18,19 @@ public enum RemittanceStatus {
     /** 상태별 다음 단계 계산 */
     public RemittanceStatus next(StepEvent ev) {
         return switch (this) {
-            case PENDING                   -> ev == StepEvent.WITHDRAW_REQUESTED     ? WITHDRAWAL_PROCESSING : illegal(ev);
-            case WITHDRAWAL_PROCESSING     -> ev == StepEvent.WITHDRAW_SUCCESS       ? WITHDRAWN             : illegal(ev);
-            case WITHDRAWN                 -> ev == StepEvent.DEPOSIT_REQUESTED      ? DEPOSIT_PROCESSING    : ev == StepEvent.SAGA_FAILED ? FAILED : illegal(ev);
-            case DEPOSIT_PROCESSING        -> ev == StepEvent.DEPOSIT_SUCCESS        ? DEPOSITED             : ev == StepEvent.SAGA_FAILED ? FAILED : illegal(ev);
-            case DEPOSITED                 -> ev == StepEvent.SAGA_SUCCEEDED         ? SUCCESS               : illegal(ev);
-            case FAILED                    -> ev == StepEvent.COMPENSATE_STARTED     ? COMPENSATION_PROCESSING : illegal(ev);
-            case COMPENSATION_PROCESSING   -> ev == StepEvent.COMPENSATE_DONE        ? COMPENSATED           : illegal(ev);
-            default                        -> illegal(ev);
+            case PENDING ->          ev == StepEvent.WITHDRAW_REQUESTED ? WITHDRAWAL_PROCESSING : illegal(ev);
+            case WITHDRAWAL_PROCESSING ->
+                    ev == StepEvent.WITHDRAW_SUCCESS  ? WITHDRAWN             :
+                            ev == StepEvent.SAGA_FAILED       ? FAILED               : illegal(ev);
+            case WITHDRAWN ->         ev == StepEvent.DEPOSIT_REQUESTED  ? DEPOSIT_PROCESSING    : illegal(ev);
+            case DEPOSIT_PROCESSING ->
+                    ev == StepEvent.DEPOSIT_SUCCESS   ? DEPOSITED             :
+                            ev == StepEvent.SAGA_FAILED       ? FAILED               : illegal(ev);
+            case DEPOSITED ->         ev == StepEvent.SAGA_SUCCEEDED     ? SUCCESS               : illegal(ev);
+            case FAILED ->            ev == StepEvent.COMPENSATE_STARTED ? COMPENSATION_PROCESSING : illegal(ev);
+            case COMPENSATION_PROCESSING ->
+                    ev == StepEvent.COMPENSATE_DONE   ? COMPENSATED           : illegal(ev);
+            default -> illegal(ev);
         };
     }
 

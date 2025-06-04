@@ -23,26 +23,26 @@ public class RemittanceStatusUpdater {
     @Transactional
     public void advance(String txId, StepEvent event) {
 
-        RemittanceTransaction tx = repo.findById(txId).orElseThrow();
+        RemittanceTransaction tx = repo.findById(txId)
+                .orElseThrow(() -> new IllegalArgumentException("Transaction not found: " + txId));
         RemittanceStatus prev = tx.getStatus();
         RemittanceStatus next = tx.getStatus().next(event);
-        if(prev == next){
+        if (prev == next) {
             log.debug("duplicate status update for txId={} event={}", txId, event);
-            return; // 중복 상태 업데이트 방지
+            return;
         }
+
         tx.updateStatus(next);
         repo.save(tx);
 
-        log.info(
-                "[StatusUpdater][{}] {} → {} (trigger: {})",
-                txId, prev.name(), next.name(), event.name()
-        );
+        log.info("[StatusUpdater][{}] {} → {} (trigger: {})", txId, prev.name(), next.name(), event.name());
 
-        cache.put(
-                "orchestration:%s:status".formatted(txId),
-                next.name(),
-                props.getStatusCacheTtl().getSeconds());
-                log.debug("[StatusUpdate][{}] Cached status: {} (ttl={}s",
-                        txId, next.name(), props.getStatusCacheTtl().getSeconds());
+        try {
+            cache.put("orchestration:" + txId, next.name(), props.getStatusCacheTtl().getSeconds());
+            log.debug("[StatusUpdate][{}] Cached status: {} (ttl={}s)", txId, next.name(), props.getStatusCacheTtl().getSeconds());
+        } catch (Exception ex) {
+            // Redis가 실패해도 DB 상태는 유지하도록. 운영 알람만 남김
+            log.warn("[StatusUpdater][{}] Redis 캐시에 상태 저장 실패: {}", txId, ex.getMessage(), ex);
+        }
     }
 }

@@ -13,8 +13,8 @@ import java.util.UUID;
 public record RemittanceCommand(
 
         @NotBlank String transactionId,
-        @NotBlank String sourceAccount,
-        @NotBlank String targetAccount,
+        @NotBlank String fromAccountNumber,
+        @NotBlank String toAccountNumber,
         @Positive BigDecimal amount,
         @NotBlank String currency,          // ISO-4217
         String description
@@ -22,16 +22,16 @@ public record RemittanceCommand(
 
     /** Builder 패턴 대체용 Factory */
     public static RemittanceCommand of(
-            String sourceAccount,
-            String targetAccount,
+            String fromAccountNumber,
+            String toAccountNumber,
             BigDecimal amount,
             String currency,
             String description) {
 
         return new RemittanceCommand(
                 UUID.randomUUID().toString(),   // idempotency key
-                sourceAccount,
-                targetAccount,
+                fromAccountNumber,
+                toAccountNumber,
                 amount,
                 currency,
                 description
