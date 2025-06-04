@@ -32,4 +32,16 @@ public enum CurrencyCode {
 		throw new CurrencyNotSupportedException();
 	}
 
+	/**
+	 * gRPC용 fromCode - IllegalArgumentException 발생
+	 */
+	public static CurrencyCode fromCodeForGrpc(String code){
+		for (CurrencyCode currency : CurrencyCode.values()) {
+			if (currency.getCode().equalsIgnoreCase(code)) {
+				return currency;
+			}
+		}
+		throw new IllegalArgumentException("지원하지 않는 통화 코드입니다");
+	}
+
 }
