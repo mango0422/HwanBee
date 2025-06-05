@@ -44,11 +44,12 @@ public class RemittanceController {
         return requestMono
                 .flatMap(request -> {
                     // 1) 분산 시퀀스로 transactionId 생성 ("DEP" prefix)
-                    String txId = txIdGenerator.generateTxId("DEP");
+                    String txId = txIdGenerator.generateTxId("REM");
 
                     // 2) RemittanceCommand 생성
                     RemittanceCommand cmd = new RemittanceCommand(
                             txId,
+                            request.transactionId(),
                             request.fromAccountNumber(),
                             request.toAccountNumber(),
                             request.amount(),

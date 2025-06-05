@@ -28,13 +28,13 @@ public class RemittanceTxService {
 
     /** 송금 트랜잭션 시작 & 상태 이벤트 발행 */
     @Transactional(transactionManager = "remitChainedTx")
-    public void remit(RemittanceCommand cmd) {
+    public void  remit(RemittanceCommand cmd) {
         /* 1. Idempotency – Redis 캐시 */
-        if (remittanceCache.existsTx(cmd.transactionId())) {
+        if (remittanceCache.existsTx(cmd.clientTransactionId())) {
             throw new RemittanceException.DuplicateTransactionException();
         }
         // TTL을 props에서 가져온 뒤, saveTx 호출
-        remittanceCache.saveTx(cmd.transactionId(), props.getIdempotencyTtl().getSeconds());
+        remittanceCache.saveTx(cmd.clientTransactionId(), props.getIdempotencyTtl().getSeconds());
 
         /* 2. DB 저장 (status=PENDING) */
         RemittanceTransaction tx = RemittanceTransaction.builder()

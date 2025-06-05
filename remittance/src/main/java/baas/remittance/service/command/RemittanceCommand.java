@@ -12,6 +12,8 @@ import java.math.BigDecimal;
 public record RemittanceCommand(
 
         @NotBlank String transactionId,
+		@NotBlank String clientTransactionId,
+
         @NotBlank String fromAccountNumber,
         @NotBlank String toAccountNumber,
         @Positive BigDecimal amount,

@@ -16,8 +16,10 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class RemittanceTransaction extends BaseTimeEntity {
     @Id
-    @Column(name = "transaction_id", nullable = false, length = 32)
     private String transactionId;
+
+    @Column(nullable = false)
+    private String externalTransactionId;
 
     @Column(nullable = false)
     private String fromAccountNumber;
