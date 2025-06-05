@@ -58,4 +58,14 @@ public class RemittanceException extends RuntimeException {
             super(RemittanceErrorCode.KAFKA_PUBLISH_ERROR, cause);
         }
     }
+
+    public static class BadRequestException extends RemittanceException {
+        public BadRequestException(String message) {
+            super(RemittanceErrorCode.BAD_REQUEST, new IllegalArgumentException(message));
+        }
+
+        public BadRequestException(String message, Throwable cause) {
+            super(RemittanceErrorCode.BAD_REQUEST, cause);
+        }
+    }
 }

@@ -6,8 +6,6 @@ import java.math.BigDecimal;
 
 @Builder
 public record RemittanceRequestDto(
-        @NotBlank(message = "transactionId는 필수입니다.") String transactionId,
-
         @NotBlank(message = "fromAccountNumber는 필수입니다.")
         @Pattern(regexp = "\\d+-\\d+-\\d+", message = "올바른 계좌번호 형식이 아닙니다.")
         String fromAccountNumber,
