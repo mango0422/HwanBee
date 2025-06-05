@@ -7,7 +7,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
-import org.hibernate.validator.constraints.UUID;
 
 @Entity
 @Table(name = "remittance_transactions")
@@ -17,7 +16,7 @@ import org.hibernate.validator.constraints.UUID;
 @NoArgsConstructor
 public class RemittanceTransaction extends BaseTimeEntity {
     @Id
-    @UUID
+    @Column(name = "transaction_id", nullable = false, length = 32)
     private String transactionId;
 
     @Column(nullable = false)

@@ -21,7 +21,8 @@ public enum RemittanceErrorCode implements BaseErrorCode {
     CACHE_OPERATION_ERROR(500, "REMIT_500_1", "Cache 연동 실패"),
 
     /* ===== 기타 ===== */
-    UNKNOWN_SERVER_ERROR(500, "REMIT_500_0", "알 수 없는 서버 오류");
+    UNKNOWN_SERVER_ERROR(500, "REMIT_500_0", "알 수 없는 서버 오류"),
+    BAD_REQUEST(400, "REMIT_400_0", "잘못된 요청입니다.");
 
     private final int status;
     private final String code;
