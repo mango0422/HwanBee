@@ -15,6 +15,13 @@ spring:
       password: ${FCY_DB_PASSWORD}
       driver-class-name: com.mysql.cj.jdbc.Driver
 
+    exchange-fcy:
+      jdbc-url: ${EXCHANGE_FCY_DB_URL}
+      username: ${EXCHANGE_FCY_DB_USERNAME}
+      password: ${EXCHANGE_FCY_DB_PASSWORD}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+
+
   jpa:
     hibernate:
       ddl-auto: update
@@ -23,7 +30,44 @@ spring:
         dialect: org.hibernate.dialect.MySQL8Dialect
         show_sql: true
 
-exim:
-  api:
-    url: https://www.koreaexim.go.kr/site/program/financial
-    key: ${EXIM_API_KEY}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+
+    listener:
+      auto-startup: true
+
+    producer:
+
+      transaction-id-prefix: exchange-tx-
+
+      client-id: exchange-producer
+
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+    consumer:
+
+      group-id: ${KAFKA_CONSUMER_GROUP:exchange-consumer-group}
+
+      auto-offset-reset: earliest
+
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+      enable-auto-commit: false
+
+woori:
+  exchange:
+    url: ${WOORI_EXCHANGE_URL}
+
+
+infra:
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    enable-transactions: ${KAFKA_TRANSACTIONS_ENABLED:true}
+
+    transactional-timeout: ${KAFKA_TRANSACTION_TIMEOUT:10000}s
+
+    producer-client-id-prefix: exchange
