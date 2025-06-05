@@ -6,8 +6,6 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
-import org.springframework.kafka.support.serializer.JsonDeserializer;
-import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
@@ -41,7 +39,6 @@ import java.util.Map;
  * @see KafkaProducerConfig
  * @see KafkaConsumerConfig
  */
-@Component
 @Validated
 @ConfigurationProperties(prefix = "infra.kafka")
 public class KafkaClusterProperties {
