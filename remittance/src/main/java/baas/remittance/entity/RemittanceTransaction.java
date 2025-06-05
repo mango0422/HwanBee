@@ -19,7 +19,7 @@ public class RemittanceTransaction extends BaseTimeEntity {
     private String transactionId;
 
     @Column(nullable = false)
-    private String externalTransactionId;
+    private String clientTransactionId;
 
     @Column(nullable = false)
     private String fromAccountNumber;
