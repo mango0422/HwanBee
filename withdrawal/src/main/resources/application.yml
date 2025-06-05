@@ -1,0 +1,115 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    krw:
+      jdbc-url: jdbc:mysql://${SPRING_DATASOURCE_KRW_HOST}:${SPRING_DATASOURCE_KRW_PORT}/${SPRING_DATASOURCE_KRW_DATABASE}?serverTimezone=UTC&useSSL=false
+      username: ${SPRING_DATASOURCE_KRW_USERNAME}
+      password: ${SPRING_DATASOURCE_KRW_PASSWORD}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+
+    fcy:
+      jdbc-url: jdbc:mysql://${SPRING_DATASOURCE_FCY_HOST}:${SPRING_DATASOURCE_FCY_PORT}/${SPRING_DATASOURCE_FCY_DATABASE}?serverTimezone=UTC&useSSL=false
+      username: ${SPRING_DATASOURCE_FCY_USERNAME}
+      password: ${SPRING_DATASOURCE_FCY_PASSWORD}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        show_sql: true
+        format_sql: true
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    display-request-duration: true
+    groups-order: DESC
+    operationsSorter: method
+    disable-swagger-default-url: true
+
+grpc:
+  client:
+    host: ${GRPC_CLIENT_HOST}
+    port: ${GRPC_CLIENT_PORT}
+    timeout-seconds: ${GRPC_CLIENT_TIMEOUT_SECONDS}
+
+verification:
+  transfer:
+    security:
+      max-daily-attempts: 5
+      max-attempts-per-transaction: 3
+      enable-ip-based-limit: true
+      max-attempts-per-ip: 20
+    timeout:
+      verification-timeout-minutes: 5
+      grpc-timeout-seconds: 10
+    bank-accounts:
+      krw-from-account: ${VERIFICATION_KRW_FROM_ACCOUNT}
+      fcy-from-accounts:
+        USD: ${VERIFICATION_USD_FROM_ACCOUNT}
+        EUR: ${VERIFICATION_EUR_FROM_ACCOUNT}
+        JPY: ${VERIFICATION_JPY_FROM_ACCOUNT}
+        CNY: ${VERIFICATION_CNY_FROM_ACCOUNT}
+        VND: ${VERIFICATION_VND_FROM_ACCOUNT}
+        INR: ${VERIFICATION_INR_FROM_ACCOUNT}
+    minimum-amounts:
+      KRW: ${MINIMUM_AMOUNT_KRW}
+      USD: ${MINIMUM_AMOUNT_USD}
+      EUR: ${MINIMUM_AMOUNT_EUR}
+      JPY: ${MINIMUM_AMOUNT_JPY}
+      CNY: ${MINIMUM_AMOUNT_CNY}
+      VND: ${MINIMUM_AMOUNT_VND}
+      INR: ${MINIMUM_AMOUNT_INR}
+
+baas:
+  account:
+    limit:
+      max-accounts-per-user: 0
+      minimum-balance: 0
+      max-transfer-amount: 5000000
+      daily-transfer-limit: 50000000
+  product:
+    default-max-balance: 10000000
+    default-min-balance: 0
+    default-interest-rate: 1.2
+    max-products-per-user: 10
+  withdrawal:
+    database:
+      jdbc-url: jdbc:mysql://${WITHDRAWAL_DB_HOST}:${WITHDRAWAL_DB_PORT}/${WITHDRAWAL_DB_DATABASE}?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${WITHDRAWAL_DB_USERNAME}
+      password: ${WITHDRAWAL_DB_PASSWORD}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      hikari:
+        maximum-pool-size: 10
+        minimum-idle: 2
+        connection-timeout: 30000
+    client:
+      account-service-url: http://account-service:8080
+      timeout: 5000
+      retry:
+        max-attempts: 3
+        delay: 1000
+armeria:
+  ports:
+    - port: ${ARMERIA_PORTS_0_PORT:9090}
+      protocol: ${ARMERIA_PORTS_0_PROTOCOL:http}
+  graceful-shutdown-quiet-period-millis: ${ARMERIA_GRACEFUL_SHUTDOWN_QUIET_PERIOD_MILLIS:2000}
+  graceful-shutdown-timeout-millis: ${ARMERIA_GRACEFUL_SHUTDOWN_TIMEOUT_MILLIS:10000}
+  metrics:
+    enable-prometheus: ${ARMERIA_METRICS_ENABLE_PROMETHEUS:true}
+    prometheus-metric-collector-registry: ${ARMERIA_METRICS_PROMETHEUS_METRIC_COLLECTOR_REGISTRY:promRegistry}
+    metrics-path: ${ARMERIA_METRICS_METRICS_PATH:/internal/metrics}
+
+logging:
+  level:
+    root: ${LOGGING_LEVEL_ROOT:INFO}
+    com.baas: ${LOGGING_LEVEL_COM_BAAS:DEBUG}
+    org.hibernate.SQL: ${LOGGING_LEVEL_ORG_HIBERNATE_SQL:DEBUG}

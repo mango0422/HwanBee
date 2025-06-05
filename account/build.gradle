@@ -1,8 +1,24 @@
+ext {
+    grpcVersion = '1.70.0'
+    armeriaVersion = '1.32.5'
+    prometheusClientVersion = '0.16.0'
+}
+
 dependencies {
     // common 및 infra 모듈 의존성
     implementation project(':account-domain')
     implementation project(':common')
     implementation project(':proto-interface')
+
+    // Armeria & gRPC 관련 의존성
+    implementation "com.linecorp.armeria:armeria-spring-boot3-starter:${armeriaVersion}"
+    implementation "com.linecorp.armeria:armeria-grpc:${armeriaVersion}"
+    implementation "com.linecorp.armeria:armeria-logback:${armeriaVersion}"
+
+    // Prometheus Java Client
+    implementation "io.prometheus:simpleclient:${prometheusClientVersion}"
+    implementation "io.prometheus:simpleclient_hotspot:${prometheusClientVersion}"
+    implementation "io.prometheus:simpleclient_common:${prometheusClientVersion}"
 
     // Spring Boot 스타터
     implementation 'org.springframework.boot:spring-boot-starter'
@@ -18,31 +34,41 @@ dependencies {
 
     // 데이터베이스
     implementation 'com.mysql:mysql-connector-j:8.1.0'
-    implementation project(path: ':common')
-    implementation project(path: ':proto-interface')
+
+    // gRPC 의존성 - 버전 통일
+    implementation "io.grpc:grpc-netty-shaded:${grpcVersion}"
+    implementation "io.grpc:grpc-protobuf:${grpcVersion}"
+    implementation "io.grpc:grpc-stub:${grpcVersion}"
+    implementation "io.grpc:grpc-api:${grpcVersion}"  // 추가
+    implementation 'com.google.protobuf:protobuf-java:3.25.1'  // 버전 업데이트
+
+    // 테스트
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'com.linecorp.armeria:armeria-junit5'
+    testImplementation "io.grpc:grpc-testing:${grpcVersion}"  // 버전 통일
+    testImplementation 'org.mockito:mockito-core'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
 
     // Lombok
     compileOnly 'org.projectlombok:lombok:1.18.24'
     annotationProcessor 'org.projectlombok:lombok:1.18.24'
-
-    // gRPC 필수 의존성
-    implementation 'io.grpc:grpc-netty-shaded:1.58.0'
-    implementation 'io.grpc:grpc-protobuf:1.58.0'
-    implementation 'io.grpc:grpc-stub:1.58.0'
-    implementation 'com.google.protobuf:protobuf-java:3.24.4'
-
-    // 테스트
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-// 실행 가능한 애플리케이션으로 설정 (bootJar만 활성화)
+// gRPC 충돌 해결을 위한 의존성 제외
+configurations.all {
+    resolutionStrategy {
+        force "io.grpc:grpc-netty-shaded:${grpcVersion}"
+        force "io.grpc:grpc-protobuf:${grpcVersion}"
+        force "io.grpc:grpc-stub:${grpcVersion}"
+        force "io.grpc:grpc-api:${grpcVersion}"
+    }
+}
+
 bootJar {
     enabled = true
     archiveBaseName = 'account-service'
 }
 
-// 일반 jar 비활성화 - 다른 모듈이 의존성으로 사용하지 않음
 jar {
     enabled = false
 }
@@ -50,4 +76,3 @@ jar {
 springBoot {
     mainClass = 'baas.account.AccountApplication'
 }
-

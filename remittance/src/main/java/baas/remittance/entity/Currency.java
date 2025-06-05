@@ -1,5 +1,6 @@
 package baas.remittance.entity;
 
+import baas.remittance.server.grpc.exception.ErrorMessages;
 import lombok.Getter;
 
 @Getter
@@ -22,5 +23,15 @@ public enum Currency {
         this.description = description;
         this.scale = scale;
         this.symbol = symbol;
+    }
+
+
+    public static Currency fromCodeForGrpc(String code){
+        for (Currency currency : Currency.values()) {
+            if (currency.getCode().equalsIgnoreCase(code)) {
+                return currency;
+            }
+        }
+        throw new IllegalArgumentException(ErrorMessages.CURRENCY_NOT_SUPPORTED);
     }
 }

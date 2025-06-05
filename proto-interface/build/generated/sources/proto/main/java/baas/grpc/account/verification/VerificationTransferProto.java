@@ -47,17 +47,18 @@ public final class VerificationTransferProto {
       "erRequest\022\026\n\016transaction_id\030\001 \001(\t\022\024\n\014fro" +
       "m_account\030\002 \001(\t\022\022\n\nto_account\030\003 \001(\t\022\020\n\010c" +
       "urrency\030\004 \001(\t\022\030\n\020request_datetime\030\006 \001(\t\022" +
-      "\016\n\006amount\030\005 \001(\003\022\014\n\004memo\030\007 \001(\t\"V\n\020Transfe" +
+      "\016\n\006amount\030\005 \001(\003\022\014\n\004memo\030\007 \001(\t\"t\n\020Transfe" +
       "rResponse\022\017\n\007success\030\001 \001(\010\022\017\n\007message\030\002 " +
-      "\001(\t\022\021\n\treference\030\003 \001(\t\022\r\n\005error\030\004 \001(\t\"\'\n" +
-      "\rStatusRequest\022\026\n\016transaction_id\030\001 \001(\t\"1" +
-      "\n\016StatusResponse\022\016\n\006status\030\001 \001(\t\022\017\n\007mess" +
-      "age\030\002 \001(\t2\200\001\n\033VerificationTransferServic" +
-      "e\0223\n\014SendTransfer\022\020.TransferRequest\032\021.Tr" +
-      "ansferResponse\022,\n\tGetStatus\022\016.StatusRequ" +
-      "est\032\017.StatusResponseB=\n\036baas.grpc.accoun" +
-      "t.verificationB\031VerificationTransferProt" +
-      "oP\001b\006proto3"
+      "\001(\t\022\026\n\016transaction_id\030\005 \001(\t\022\027\n\017verificat" +
+      "ion_id\030\003 \001(\t\022\r\n\005error\030\004 \001(\t\"\'\n\rStatusReq" +
+      "uest\022\026\n\016transaction_id\030\001 \001(\t\"1\n\016StatusRe" +
+      "sponse\022\016\n\006status\030\001 \001(\t\022\017\n\007message\030\002 \001(\t2" +
+      "\200\001\n\033VerificationTransferService\0223\n\014SendT" +
+      "ransfer\022\020.TransferRequest\032\021.TransferResp" +
+      "onse\022,\n\tGetStatus\022\016.StatusRequest\032\017.Stat" +
+      "usResponseB=\n\036baas.grpc.account.verifica" +
+      "tionB\031VerificationTransferProtoP\001b\006proto" +
+      "3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -74,7 +75,7 @@ public final class VerificationTransferProto {
     internal_static_TransferResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_TransferResponse_descriptor,
-        new java.lang.String[] { "Success", "Message", "Reference", "Error", });
+        new java.lang.String[] { "Success", "Message", "TransactionId", "VerificationId", "Error", });
     internal_static_StatusRequest_descriptor =
       getDescriptor().getMessageTypes().get(2);
     internal_static_StatusRequest_fieldAccessorTable = new

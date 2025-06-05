@@ -1,6 +1,7 @@
 spring:
-  application:
-    name: ${SPRING_APPLICATION_NAME:deposit-service}
+  config:
+    import: optional:file:.env[.properties]
+
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/deposit?serverTimezone=UTC&useSSL=false}
     username: ${SPRING_DATASOURCE_USERNAME:youruser}
@@ -14,6 +15,8 @@ spring:
         dialect: ${SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT:org.hibernate.dialect.MySQLDialect}
         format_sql: ${SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL:true}
     show-sql: ${SPRING_JPA_SHOW_SQL:true}
+
+
 
 armeria:
   ports:

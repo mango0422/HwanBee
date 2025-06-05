@@ -59,7 +59,7 @@ public class FcyAccountVerificationServiceImpl implements AccountVerificationSer
 
 			if (isTransferSuccessful(response)) {
 				updateTransactionWithSuccess(transaction, response);
-				log.info("외화 계좌 송금 성공: txId={}, reference={}", transaction.getTransactionId(), response.getReference());
+				log.info("외화 계좌 송금 성공: txId={}, verification={}", transaction.getTransactionId(), response.getVerificationId());
 				return transaction.getTransactionId();
 			} else {
 				updateTransactionWithFailure(transaction, response);
@@ -141,7 +141,7 @@ public class FcyAccountVerificationServiceImpl implements AccountVerificationSer
 	}
 
 	private void updateTransactionWithSuccess(VerificationTransaction transaction, TransferResponse response) {
-		transaction.updateTransferInfo(response.getReference(), transaction.getTransferMemo(), LocalDateTime.now());
+		transaction.updateTransferInfo(response.getTransactionId(), transaction.getTransferMemo(), LocalDateTime.now());
 		verificationTransactionRepository.save(transaction);
 	}
 

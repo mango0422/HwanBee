@@ -22,7 +22,8 @@ message TransferRequest {
 message TransferResponse {
   bool success = 1;
   string message = 2;
-  string reference = 3;                // 송금 참조번호
+  string transaction_id = 5; // 송금 트랜잭션 ID
+  string verification_id = 3;                // 송금 참조번호
   string error = 4;                    // 에러 메시지
 }
 
