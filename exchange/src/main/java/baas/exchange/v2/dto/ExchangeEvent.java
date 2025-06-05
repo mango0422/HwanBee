@@ -12,5 +12,7 @@ public record ExchangeEvent(
         EventType type,
         String krwAccount,
         String fcyAccount,
-        BigDecimal amount
+        BigDecimal amount,
+        int retryCount,
+        BigDecimal fxRate
 ) {}
