@@ -21,7 +21,7 @@ public class CompensationBatchJob {
     public void retryFailed() {
         exchangeRequestSnapshotRepository.findByStatus(ExchangeType.PENDING).forEach(req -> {
             eventPublisher.publish("exchange-events", new ExchangeEvent(
-                    req.getExchangeId(), EventType.KRW_DEBITED, req.getKrwAccount(), req.getFcyAccount(), req.getKrwAmount()
+                    req.getExchangeId(), EventType.KRW_DEBITED, req.getKrwAccount(), req.getFcyAccount(), req.getKrwAmount(),0,req.getFxRate()
             ));
         });
     }
