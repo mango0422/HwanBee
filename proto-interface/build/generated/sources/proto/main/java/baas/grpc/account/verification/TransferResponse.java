@@ -17,7 +17,8 @@ private static final long serialVersionUID = 0L;
   }
   private TransferResponse() {
     message_ = "";
-    reference_ = "";
+    transactionId_ = "";
+    verificationId_ = "";
     error_ = "";
   }
 
@@ -91,27 +92,74 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int REFERENCE_FIELD_NUMBER = 3;
+  public static final int TRANSACTION_ID_FIELD_NUMBER = 5;
   @SuppressWarnings("serial")
-  private volatile java.lang.Object reference_ = "";
+  private volatile java.lang.Object transactionId_ = "";
   /**
    * <pre>
-   * 송금 참조번호
+   * 송금 트랜잭션 ID
    * </pre>
    *
-   * <code>string reference = 3;</code>
-   * @return The reference.
+   * <code>string transaction_id = 5;</code>
+   * @return The transactionId.
    */
   @java.lang.Override
-  public java.lang.String getReference() {
-    java.lang.Object ref = reference_;
+  public java.lang.String getTransactionId() {
+    java.lang.Object ref = transactionId_;
     if (ref instanceof java.lang.String) {
       return (java.lang.String) ref;
     } else {
       com.google.protobuf.ByteString bs = 
           (com.google.protobuf.ByteString) ref;
       java.lang.String s = bs.toStringUtf8();
-      reference_ = s;
+      transactionId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <pre>
+   * 송금 트랜잭션 ID
+   * </pre>
+   *
+   * <code>string transaction_id = 5;</code>
+   * @return The bytes for transactionId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getTransactionIdBytes() {
+    java.lang.Object ref = transactionId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      transactionId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int VERIFICATION_ID_FIELD_NUMBER = 3;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object verificationId_ = "";
+  /**
+   * <pre>
+   * 송금 참조번호
+   * </pre>
+   *
+   * <code>string verification_id = 3;</code>
+   * @return The verificationId.
+   */
+  @java.lang.Override
+  public java.lang.String getVerificationId() {
+    java.lang.Object ref = verificationId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      verificationId_ = s;
       return s;
     }
   }
@@ -120,18 +168,18 @@ private static final long serialVersionUID = 0L;
    * 송금 참조번호
    * </pre>
    *
-   * <code>string reference = 3;</code>
-   * @return The bytes for reference.
+   * <code>string verification_id = 3;</code>
+   * @return The bytes for verificationId.
    */
   @java.lang.Override
   public com.google.protobuf.ByteString
-      getReferenceBytes() {
-    java.lang.Object ref = reference_;
+      getVerificationIdBytes() {
+    java.lang.Object ref = verificationId_;
     if (ref instanceof java.lang.String) {
       com.google.protobuf.ByteString b = 
           com.google.protobuf.ByteString.copyFromUtf8(
               (java.lang.String) ref);
-      reference_ = b;
+      verificationId_ = b;
       return b;
     } else {
       return (com.google.protobuf.ByteString) ref;
@@ -205,11 +253,14 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 2, message_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(reference_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, reference_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(verificationId_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, verificationId_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(error_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 4, error_);
+    }
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(transactionId_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 5, transactionId_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -227,11 +278,14 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, message_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(reference_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, reference_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(verificationId_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, verificationId_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(error_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, error_);
+    }
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(transactionId_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(5, transactionId_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -252,8 +306,10 @@ private static final long serialVersionUID = 0L;
         != other.getSuccess()) return false;
     if (!getMessage()
         .equals(other.getMessage())) return false;
-    if (!getReference()
-        .equals(other.getReference())) return false;
+    if (!getTransactionId()
+        .equals(other.getTransactionId())) return false;
+    if (!getVerificationId()
+        .equals(other.getVerificationId())) return false;
     if (!getError()
         .equals(other.getError())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -272,8 +328,10 @@ private static final long serialVersionUID = 0L;
         getSuccess());
     hash = (37 * hash) + MESSAGE_FIELD_NUMBER;
     hash = (53 * hash) + getMessage().hashCode();
-    hash = (37 * hash) + REFERENCE_FIELD_NUMBER;
-    hash = (53 * hash) + getReference().hashCode();
+    hash = (37 * hash) + TRANSACTION_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getTransactionId().hashCode();
+    hash = (37 * hash) + VERIFICATION_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getVerificationId().hashCode();
     hash = (37 * hash) + ERROR_FIELD_NUMBER;
     hash = (53 * hash) + getError().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
@@ -409,7 +467,8 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       success_ = false;
       message_ = "";
-      reference_ = "";
+      transactionId_ = "";
+      verificationId_ = "";
       error_ = "";
       return this;
     }
@@ -451,9 +510,12 @@ private static final long serialVersionUID = 0L;
         result.message_ = message_;
       }
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.reference_ = reference_;
+        result.transactionId_ = transactionId_;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.verificationId_ = verificationId_;
+      }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.error_ = error_;
       }
     }
@@ -510,14 +572,19 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000002;
         onChanged();
       }
-      if (!other.getReference().isEmpty()) {
-        reference_ = other.reference_;
+      if (!other.getTransactionId().isEmpty()) {
+        transactionId_ = other.transactionId_;
         bitField0_ |= 0x00000004;
+        onChanged();
+      }
+      if (!other.getVerificationId().isEmpty()) {
+        verificationId_ = other.verificationId_;
+        bitField0_ |= 0x00000008;
         onChanged();
       }
       if (!other.getError().isEmpty()) {
         error_ = other.error_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -557,15 +624,20 @@ private static final long serialVersionUID = 0L;
               break;
             } // case 18
             case 26: {
-              reference_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
+              verificationId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000008;
               break;
             } // case 26
             case 34: {
               error_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000010;
               break;
             } // case 34
+            case 42: {
+              transactionId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000004;
+              break;
+            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -687,22 +759,114 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object reference_ = "";
+    private java.lang.Object transactionId_ = "";
+    /**
+     * <pre>
+     * 송금 트랜잭션 ID
+     * </pre>
+     *
+     * <code>string transaction_id = 5;</code>
+     * @return The transactionId.
+     */
+    public java.lang.String getTransactionId() {
+      java.lang.Object ref = transactionId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        transactionId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <pre>
+     * 송금 트랜잭션 ID
+     * </pre>
+     *
+     * <code>string transaction_id = 5;</code>
+     * @return The bytes for transactionId.
+     */
+    public com.google.protobuf.ByteString
+        getTransactionIdBytes() {
+      java.lang.Object ref = transactionId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        transactionId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <pre>
+     * 송금 트랜잭션 ID
+     * </pre>
+     *
+     * <code>string transaction_id = 5;</code>
+     * @param value The transactionId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTransactionId(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      transactionId_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * 송금 트랜잭션 ID
+     * </pre>
+     *
+     * <code>string transaction_id = 5;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTransactionId() {
+      transactionId_ = getDefaultInstance().getTransactionId();
+      bitField0_ = (bitField0_ & ~0x00000004);
+      onChanged();
+      return this;
+    }
+    /**
+     * <pre>
+     * 송금 트랜잭션 ID
+     * </pre>
+     *
+     * <code>string transaction_id = 5;</code>
+     * @param value The bytes for transactionId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTransactionIdBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      transactionId_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object verificationId_ = "";
     /**
      * <pre>
      * 송금 참조번호
      * </pre>
      *
-     * <code>string reference = 3;</code>
-     * @return The reference.
+     * <code>string verification_id = 3;</code>
+     * @return The verificationId.
      */
-    public java.lang.String getReference() {
-      java.lang.Object ref = reference_;
+    public java.lang.String getVerificationId() {
+      java.lang.Object ref = verificationId_;
       if (!(ref instanceof java.lang.String)) {
         com.google.protobuf.ByteString bs =
             (com.google.protobuf.ByteString) ref;
         java.lang.String s = bs.toStringUtf8();
-        reference_ = s;
+        verificationId_ = s;
         return s;
       } else {
         return (java.lang.String) ref;
@@ -713,17 +877,17 @@ private static final long serialVersionUID = 0L;
      * 송금 참조번호
      * </pre>
      *
-     * <code>string reference = 3;</code>
-     * @return The bytes for reference.
+     * <code>string verification_id = 3;</code>
+     * @return The bytes for verificationId.
      */
     public com.google.protobuf.ByteString
-        getReferenceBytes() {
-      java.lang.Object ref = reference_;
+        getVerificationIdBytes() {
+      java.lang.Object ref = verificationId_;
       if (ref instanceof String) {
         com.google.protobuf.ByteString b = 
             com.google.protobuf.ByteString.copyFromUtf8(
                 (java.lang.String) ref);
-        reference_ = b;
+        verificationId_ = b;
         return b;
       } else {
         return (com.google.protobuf.ByteString) ref;
@@ -734,15 +898,15 @@ private static final long serialVersionUID = 0L;
      * 송금 참조번호
      * </pre>
      *
-     * <code>string reference = 3;</code>
-     * @param value The reference to set.
+     * <code>string verification_id = 3;</code>
+     * @param value The verificationId to set.
      * @return This builder for chaining.
      */
-    public Builder setReference(
+    public Builder setVerificationId(
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
-      reference_ = value;
-      bitField0_ |= 0x00000004;
+      verificationId_ = value;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -751,12 +915,12 @@ private static final long serialVersionUID = 0L;
      * 송금 참조번호
      * </pre>
      *
-     * <code>string reference = 3;</code>
+     * <code>string verification_id = 3;</code>
      * @return This builder for chaining.
      */
-    public Builder clearReference() {
-      reference_ = getDefaultInstance().getReference();
-      bitField0_ = (bitField0_ & ~0x00000004);
+    public Builder clearVerificationId() {
+      verificationId_ = getDefaultInstance().getVerificationId();
+      bitField0_ = (bitField0_ & ~0x00000008);
       onChanged();
       return this;
     }
@@ -765,16 +929,16 @@ private static final long serialVersionUID = 0L;
      * 송금 참조번호
      * </pre>
      *
-     * <code>string reference = 3;</code>
-     * @param value The bytes for reference to set.
+     * <code>string verification_id = 3;</code>
+     * @param value The bytes for verificationId to set.
      * @return This builder for chaining.
      */
-    public Builder setReferenceBytes(
+    public Builder setVerificationIdBytes(
         com.google.protobuf.ByteString value) {
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
-      reference_ = value;
-      bitField0_ |= 0x00000004;
+      verificationId_ = value;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -834,7 +998,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       error_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -848,7 +1012,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearError() {
       error_ = getDefaultInstance().getError();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
@@ -866,7 +1030,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       error_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }

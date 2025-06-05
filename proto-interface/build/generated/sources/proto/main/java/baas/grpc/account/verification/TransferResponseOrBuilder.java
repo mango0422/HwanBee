@@ -27,23 +27,43 @@ public interface TransferResponseOrBuilder extends
 
   /**
    * <pre>
-   * 송금 참조번호
+   * 송금 트랜잭션 ID
    * </pre>
    *
-   * <code>string reference = 3;</code>
-   * @return The reference.
+   * <code>string transaction_id = 5;</code>
+   * @return The transactionId.
    */
-  java.lang.String getReference();
+  java.lang.String getTransactionId();
+  /**
+   * <pre>
+   * 송금 트랜잭션 ID
+   * </pre>
+   *
+   * <code>string transaction_id = 5;</code>
+   * @return The bytes for transactionId.
+   */
+  com.google.protobuf.ByteString
+      getTransactionIdBytes();
+
   /**
    * <pre>
    * 송금 참조번호
    * </pre>
    *
-   * <code>string reference = 3;</code>
-   * @return The bytes for reference.
+   * <code>string verification_id = 3;</code>
+   * @return The verificationId.
+   */
+  java.lang.String getVerificationId();
+  /**
+   * <pre>
+   * 송금 참조번호
+   * </pre>
+   *
+   * <code>string verification_id = 3;</code>
+   * @return The bytes for verificationId.
    */
   com.google.protobuf.ByteString
-      getReferenceBytes();
+      getVerificationIdBytes();
 
   /**
    * <pre>
