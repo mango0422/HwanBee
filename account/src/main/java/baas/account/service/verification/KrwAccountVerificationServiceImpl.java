@@ -70,8 +70,8 @@ public class KrwAccountVerificationServiceImpl implements AccountVerificationSer
 			// 5. 송금 결과에 따른 트랜잭션 업데이트
 			if (isTransferSuccessful(response)) {
 				updateTransactionWithSuccess(transaction, response);
-				log.info("국내 계좌 1원 송금 성공: transactionId={}, reference={}",
-					transaction.getTransactionId(), response.getReference());
+				log.info("국내 계좌 1원 송금 성공: transactionId={}",
+					transaction.getTransactionId());
 				return transaction.getTransactionId();
 			} else {
 				updateTransactionWithFailure(transaction, response);
@@ -175,7 +175,7 @@ public class KrwAccountVerificationServiceImpl implements AccountVerificationSer
 	 */
 	private void updateTransactionWithSuccess(VerificationTransaction transaction, TransferResponse response) {
 		transaction.updateTransferInfo(
-			response.getReference(),
+			response.getTransactionId(),
 			transaction.getTransferMemo(),
 			LocalDateTime.now()
 		);
