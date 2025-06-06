@@ -20,6 +20,7 @@ public class RemittanceService {
     /** 송금 요청 생성 */
     public RemittanceTransaction createTransaction(RemittanceRequestDto request) {
         RemittanceTransaction tx = RemittanceTransaction.builder()
+                .clientTransactionId(request.partnerTransactionId())
                 .fromAccountNumber(request.fromAccountNumber())
                 .toAccountNumber(request.toAccountNumber())
                 .amount(request.amount())

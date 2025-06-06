@@ -1,8 +1,10 @@
 package baas.withdrawal.grpc.service;
 
 
+import java.time.Duration;
 import java.time.Instant;
 
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.stereotype.Component;
 
 import baas.grpc.account.withdrawal.WithdrawRequest;
@@ -11,6 +13,7 @@ import baas.grpc.account.withdrawal.WithdrawServiceGrpc;
 import baas.withdrawal.grpc.exception.ErrorMessages;
 import baas.withdrawal.service.TransactionIdGenerator;
 import baas.withdrawal.service.WithdrawService;
+import baas.withdrawal.service.cache.IdempotencyService;
 import io.grpc.stub.StreamObserver;
 
 import java.time.format.DateTimeFormatter;
@@ -19,8 +22,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 입금 서비스 gRPC 구현체
- * 클라이언트의 입금 요청을 처리하고 결과를 반환합니다.
+ * 출금 서비스 gRPC 구현체
+ * 클라이언트의 출금 요청을 처리하고 결과를 반환합니다.
  */
 @Slf4j
 @Component
@@ -29,6 +32,7 @@ public class WithdrawServiceImpl extends WithdrawServiceGrpc.WithdrawServiceImpl
 
 	private final WithdrawService withdrawService;
 	private final WithdrawalRequestValidator withdrawRequestValidator;
+	private final IdempotencyService idempotencyService;
 
 
 	// ISO-8601 형식의 날짜/시간 포맷터
@@ -47,21 +51,35 @@ public class WithdrawServiceImpl extends WithdrawServiceGrpc.WithdrawServiceImpl
 		log.info("출금 요청 수신: transactionId={}, withdrawId={}, 계좌번호={}, 금액={}, 통화={}",
 			request.getTransactionId(), withdrawId, request.getAccountNumber(), request.getAmount(), request.getCurrency());
 
+		String key = "withdrawal:tx:" + request.getTransactionId();
+		Boolean exists = idempotencyService.exists(key);
+		if (Boolean.TRUE.equals(exists)) {
+			// 이미 처리된 요청 → 중복 응답 리턴
+			WithdrawResponse response = createSuccessResponse(request, idempotencyService.get(key));
+			responseObserver.onNext(response);
+			responseObserver.onCompleted();
+			return;
+		}
+
+
 		withdrawRequestValidator.validate(request);
 
-		// 입금 로직 수행
+		//  로직 수행
 		withdrawService.processWithdraw(request, withdrawId);
 
 		// 응답 생성
 		WithdrawResponse response = createSuccessResponse(request, withdrawId);
 
-		log.info("입금 처리 완료: depositId={}, 성공여부={}", withdrawId, true);
+		log.info("출금 처리 완료: depositId={}, 성공여부={}", withdrawId, true);
 
 		// 응답 전송
 		responseObserver.onNext(response);
 		responseObserver.onCompleted();
 
+		idempotencyService.save(key, withdrawId);
+
 	}
+
 
 	/**
 	 * 요청의 유효성을 검사합니다.
