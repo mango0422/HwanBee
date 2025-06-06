@@ -11,7 +11,9 @@ import org.springframework.stereotype.Component;
 public class DelayedEventListener {
     private final EventPublisher<ExchangeEvent> eventPublisher;
 
-    @KafkaListener(topics = "exchange-events-delayed")
+    @KafkaListener(topics = "exchange-events-delayed",
+            groupId = "exchange-consumer-group",
+            containerFactory = "kafkaJsonListenerContainerFactory")
     public void onDelayed(ExchangeEvent e) {
         eventPublisher.publish("exchange-events", e);
     }

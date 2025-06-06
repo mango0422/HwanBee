@@ -14,15 +14,25 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CompensationBatchJob {
 
-    private final ExchangeRequestSnapshotRepository exchangeRequestSnapshotRepository;
+    private final ExchangeRequestSnapshotRepository snapshotRepo;
     private final EventPublisher<ExchangeEvent> eventPublisher;
 
-    @Scheduled(fixedDelay = 600000)
+    /**
+     * 매 10분마다 PENDING 상태인 스냅샷을 조회하여 재시도 메시지를 발행
+     */
+    @Scheduled(fixedDelay = 600_000)
     public void retryFailed() {
-        exchangeRequestSnapshotRepository.findByStatus(ExchangeType.PENDING).forEach(req -> {
-            eventPublisher.publish("exchange-events", new ExchangeEvent(
-                    req.getExchangeId(), EventType.KRW_DEBITED, req.getKrwAccount(), req.getFcyAccount(), req.getKrwAmount(),0,req.getFxRate()
-            ));
+        snapshotRepo.findByStatus(ExchangeType.PENDING).forEach(req -> {
+            ExchangeEvent retryEvent = new ExchangeEvent(
+                    req.getExchangeId(),
+                    EventType.KRW_DEBITED,
+                    req.getKrwAccount(),
+                    req.getFcyAccount(),
+                    req.getKrwAmount(),
+                    0,
+                    req.getFxRate()
+            );
+            eventPublisher.publish("exchange-events", retryEvent);
         });
     }
 }

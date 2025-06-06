@@ -21,7 +21,6 @@ spring:
       password: ${EXCHANGE_FCY_DB_PASSWORD}
       driver-class-name: com.mysql.cj.jdbc.Driver
 
-
   jpa:
     hibernate:
       ddl-auto: update
@@ -33,41 +32,43 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 
-
     listener:
       auto-startup: true
 
     producer:
-
       transaction-id-prefix: exchange-tx-
-
       client-id: exchange-producer
 
+      # ───────────────────────────────────────────────────────────────────────────
+      #  Producer: JSON 직렬화를 위해 StringSerializer → JsonSerializer 로 변경
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      # ───────────────────────────────────────────────────────────────────────────
 
     consumer:
-
+      # 두 리스너(FcyCreditListener, KrwCompensationListener)가 같은 토픽을 구독하기 때문에
+      # group-id가 동일해야 메시지를 공유(또는 분산)하여 받아옵니다.
       group-id: ${KAFKA_CONSUMER_GROUP:exchange-consumer-group}
 
       auto-offset-reset: earliest
-
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-
       enable-auto-commit: false
+
+      # ───────────────────────────────────────────────────────────────────────────
+      #  Consumer: JSON 역직렬화를 위해 StringDeserializer → JsonDeserializer 로 변경
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+
+      #  JsonDeserializer가 역직렬화할 때 허용할 패키지를 반드시 지정합니다.
+      #  ExchangeEvent가 속한 패키지("baas.exchange.v2.dto")를 정확히 적어주세요.
+
 
 woori:
   exchange:
     url: ${WOORI_EXCHANGE_URL}
 
-
 infra:
-
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     enable-transactions: ${KAFKA_TRANSACTIONS_ENABLED:true}
-
     transactional-timeout: ${KAFKA_TRANSACTION_TIMEOUT:10000}s
-
     producer-client-id-prefix: exchange

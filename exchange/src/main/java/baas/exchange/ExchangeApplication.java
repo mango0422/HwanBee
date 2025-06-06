@@ -15,7 +15,8 @@ import org.springframework.scheduling.annotation.EnableAsync;
 @SpringBootApplication(
         scanBasePackages = {
                 "baas.exchange",
-                "baas.accountdomain"
+                "baas.accountdomain",
+                "baas.common"
         },
         exclude = {DataSourceAutoConfiguration.class}
 )
