@@ -2,6 +2,7 @@ package baas.remittance.client.grpc;
 
 import baas.grpc.account.deposit.*;
 import baas.remittance.global.exception.GrpcClientErrorHandler;
+import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +11,11 @@ import reactor.core.publisher.Mono;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static baas.remittance.client.grpc.GrpcClientHelper.toMinorUnit;
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -20,45 +26,82 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 public class DepositGrpcClient {
     private final DepositServiceGrpc.DepositServiceFutureStub stub;
 
-    public DepositResponse deposit(String txId, String toAccount, BigDecimal amount) {
+    public DepositResponse deposit(String txId, String toAccount, BigDecimal amount, String currency) {
         long amountInt = toMinorUnit(amount);
-        var req = DepositRequest.newBuilder()
-                .setTransactionId(txId)
-                .setAccountNumber(toAccount)
-                .setAmount(amountInt)
-                .build();
 
-        // gRPC 호출
+
+        var req = DepositRequest.newBuilder()
+            .setTransactionId(txId)
+            .setAccountNumber(toAccount)
+            .setAmount(amountInt)
+            .setPurpose("입금")
+            .setRequesterSystem("MOBILE")
+            .setRequestDatetime(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(LocalDateTime.now()))
+            .setCurrency(currency)
+            .build();
+
         log.info("[DepositGrpcClient] Sending DepositRequest: txId={}", txId);
 
-        return GrpcClientHelper.unarySync(
-                () -> stub.withDeadlineAfter(3, SECONDS).deposit(req),
-                DepositResponse::getSuccess,
-                e -> e instanceof StatusRuntimeException sre
-                        ? GrpcClientErrorHandler.map(sre, false)  // false → Deposit 에러
-                        : e,
-                Duration.ofSeconds(3),
-                2, "deposit" // gRPC 메서드 이름
-        );
+        try {
+            // ListenableFuture를 동기적으로 처리
+            var future = stub
+                .withDeadlineAfter(60, SECONDS)  // 타임아웃 60초로 증가
+                .deposit(req);
+
+            DepositResponse response = future.get(60, TimeUnit.SECONDS);
+
+            log.info("[DepositGrpcClient] Response: txId={}, success={}, message={}, processedAt={}",
+                txId, response.getSuccess(), response.getResultMessage(), response.getProcessedAt());
+
+            if (!response.getSuccess()) {
+                throw new IllegalStateException("입금 처리 실패: " + response.getResultMessage());
+            }
+
+            return response;
+
+        } catch (TimeoutException e) {
+            throw new IllegalStateException("입금 서버 응답 지연 (60초 초과)", e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof StatusRuntimeException sre) {
+                log.error("[DepositGrpcClient] gRPC error for txId={}: {}", txId, sre.getStatus());
+
+                if (sre.getStatus().getCode() == Status.Code.DEADLINE_EXCEEDED) {
+                    throw new IllegalStateException("입금 서버 응답 지연", sre);
+                } else if (sre.getStatus().getCode() == Status.Code.UNAVAILABLE) {
+                    throw new IllegalStateException("입금 서버에 연결할 수 없습니다", sre);
+                }
+
+                throw new IllegalStateException("입금 처리 중 오류: " + sre.getStatus().getDescription(), sre);
+            }
+            throw new IllegalStateException("입금 처리 중 예상치 못한 오류", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("입금 처리가 중단되었습니다", e);
+        }
     }
 
+    // 보상 트랜잭션은 기존 GrpcClientHelper 방식 유지 (비동기)
     public Mono<CompensateDepositResponse> compensate(String txId, String to, BigDecimal amount) {
         var req = CompensateDepositRequest.newBuilder()
-                .setTransactionId(txId)
-                .setAccountNumber(to)
-                .setAmount(toMinorUnit(amount))
-                .build();
+            .setTransactionId(txId)
+            .setAccountNumber(to)
+            .setAmount(toMinorUnit(amount))
+            .build();
 
         return GrpcClientHelper.unary(
-                () -> stub.withDeadlineAfter(3, SECONDS).compensateDeposit(req),
-                CompensateDepositResponse::getSuccess,
-                this::mapError,  // false → Deposit 에러
-                Duration.ofSeconds(3), 2, "deposit");
+            () -> stub.withDeadlineAfter(30, SECONDS).compensateDeposit(req),  // 타임아웃 30초로 증가
+            CompensateDepositResponse::getSuccess,
+            this::mapError,
+            Duration.ofSeconds(30),  // Duration도 30초로 증가
+            2,
+            "compensateDeposit"  // 메서드명 명확히
+        );
     }
 
     private Throwable mapError(Throwable t) {
         return t instanceof StatusRuntimeException sre
-                ? GrpcClientErrorHandler.map(sre, false)
-                : t;
+            ? GrpcClientErrorHandler.map(sre, false)
+            : t;
     }
 }
