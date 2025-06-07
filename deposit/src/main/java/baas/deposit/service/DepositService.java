@@ -17,6 +17,7 @@ import baas.deposit.entity.Deposit;
 import baas.deposit.entity.DepositStatus;
 import baas.deposit.grpc.service.DepositRequestValidator;
 import baas.deposit.repository.DepositRepository;
+import baas.grpc.account.deposit.CompensateDepositRequest;
 import baas.grpc.account.deposit.DepositRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -130,4 +131,74 @@ public class DepositService {
 			// 기록 저장 실패는 재던지지 않음 (비즈니스 로직 실패가 아니므로)
 		}
 	}
+
+	public void compensateDeposit(CompensateDepositRequest request, String compensatedWithdrawId) {
+		log.info("보상 입금 처리 시작: transactionId={}, accountNumber={}, amount={}, currency={}",
+			request.getTransactionId(), request.getAccountNumber(), request.getAmount(), request.getCurrency());
+
+		try {
+			// 0. 유효한 거래 ID인지 확인
+			if (!existsByTransactionId(request.getTransactionId())) {
+				throw new IllegalArgumentException("존재하지 않는 거래 ID입니다: " + request.getTransactionId());
+			}
+
+
+			// 1. 요청 검증
+			depositRequestValidator.validate(request);
+
+			// 2. 통화 및 금액 변환
+			CurrencyCode currencyCode = fromCodeForGrpc(request.getCurrency());
+			BigDecimal amount = fromGrpcAmount(request.getAmount());
+
+			// 3. 계좌별 보상 입금 처리
+			String accountNumber = accountDepositService.processAccountCompensateDeposit(
+				request.getAccountNumber(), currencyCode, amount);
+
+			// 4. 거래 기록 저장
+			saveDepositCompensateRecord(request, compensatedWithdrawId, accountNumber, amount, currencyCode, DepositStatus.COMPENSATED);
+
+			log.info("보상 입금 처리 완료: transactionId={}, accountNumber={}, amount={}",
+				request.getTransactionId(), accountNumber, amount);
+
+		} catch (Exception e) {
+			log.error("보상 입금 처리 실패: transactionId={}, error={}", request.getTransactionId(), e.getMessage(), e);
+			throw e;
+		}
+	}
+
+	@Transactional(transactionManager = "depositTransactionManager", readOnly = true)
+	private boolean existsByTransactionId(String transactionId) {
+		log.debug("입금 기록 조회: transactionId={}", transactionId);
+		return depositRepository.existsByParentTransactionId(transactionId);
+	}
+
+	/**
+	 * 보상 입금 기록 저장
+	 */
+	@Transactional(transactionManager = "depositTransactionManager")
+	private void saveDepositCompensateRecord(CompensateDepositRequest request, String compensatedWithdrawId, String accountNumber, BigDecimal amount, CurrencyCode currencyCode, DepositStatus depositStatus) {
+		try {
+			Deposit deposit = Deposit.builder()
+				.depositId(compensatedWithdrawId)
+				.accountNumber(accountNumber)
+				.amount(amount)
+				.currencyCode(currencyCode)
+				.status(depositStatus)
+				.parentTransactionId(request.getTransactionId())
+				.purpose(request.getPurpose())
+				.requesterSystem(request.getRequesterSystem())
+				.errorMessage(null) // 보상은 실패 메시지가 없으므로 null
+				.requestDatetime(toLocalDateTime(request.getRequestDatetime()))
+				.build();
+
+			depositRepository.save(deposit);
+
+			log.debug("보상 입금 기록 저장 완료: depositId={}, status={}", compensatedWithdrawId, depositStatus);
+
+		} catch (Exception e) {
+			log.error("보상 입금 기록 저장 실패: depositId={}", compensatedWithdrawId, e);
+			// 기록 저장 실패는 재던지지 않음 (비즈니스 로직 실패가 아니므로)
+		}
+	}
+
 }

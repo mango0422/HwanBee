@@ -2,6 +2,7 @@ package baas.remittance.client.grpc;
 
 import baas.grpc.account.withdrawal.*;
 import baas.remittance.global.exception.GrpcClientErrorHandler;
+import baas.remittance.service.event.RemittanceEvent;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
@@ -81,12 +82,16 @@ public class WithdrawGrpcClient {
         }
     }
 
-    public Mono<CompensateWithdrawResponse> compensate(String txId, String from, BigDecimal amount) {
+    public Mono<CompensateWithdrawResponse> compensate(RemittanceEvent e) {
         var req = CompensateWithdrawRequest.newBuilder()
-                .setTransactionId(txId)
-                .setAccountNumber(from)
-                .setAmount(GrpcClientHelper.toMinorUnit(amount))
-                .build();
+            .setTransactionId(e.sagaId())
+            .setAccountNumber(e.toAccount())
+            .setAmount(toMinorUnit(e.amount()))
+            .setPurpose("출금 보상")
+            .setRequesterSystem("MOBILE")
+            .setRequestDatetime(DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(LocalDateTime.now()))
+            .setCurrency(e.currency())
+            .build();
 
         return GrpcClientHelper.unary(
                 () -> stub.withDeadlineAfter(3, SECONDS).compensateWithdraw(req),   // ★ proto 이름 유의

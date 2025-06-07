@@ -13,5 +13,7 @@ public interface DepositRepository extends JpaRepository<Deposit, Long> {
 
 	Optional<Deposit> findByDepositId(String depositId);
 
-	List<Deposit> findByParentTransactionId(String parentTransactionId);
+	Optional<Deposit> findByParentTransactionId(String parentTransactionId);
+
+	boolean existsByParentTransactionId(String transactionId);
 }
