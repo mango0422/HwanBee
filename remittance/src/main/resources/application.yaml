@@ -1,61 +1,81 @@
+server:
+  port: ${SERVER_PORT:8181}
+
 spring:
   config:
     import: optional:file:.env[.properties]
-  # --- 데이터베이스 설정 -----------------------------------
+
   datasource:
-    url: jdbc:mysql://${SPRING_DATASOURCE_MYSQL_HOST}:${SPRING_DATASOURCE_MYSQL_PORT}/${SPRING_DATASOURCE_MYSQL_DATABASE}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: ${SPRING_DATASOURCE_USERNAME:remit_user}
-    password: ${SPRING_DATASOURCE_PASSWORD:remit_pass}
+    url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DB}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
-    show-sql: ${SPRING_JPA_SHOW_SQL:false}
+      ddl-auto: update
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
+
   kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    listener:
+      auto-startup: true
+
     producer:
       transaction-id-prefix: remittance-tx-
+      client-id: remittance-producer
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
     consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP}
+      auto-offset-reset: earliest
       enable-auto-commit: false
-    listener:
-      ack-mode: RECORD
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+
   session:
-    timeout: 30m  # 기본 세션 만료 시간 (기본값: 1800초)
+    timeout: 30m
     redis:
-      flush-mode: on-save      # 매 요청마다 Redis에 저장
+      flush-mode: on-save
       namespace: myapp:sess
+
   main:
     web-application-type: servlet
 
-  # --- gRPC 클라이언트 엔드포인트 --------------------------
   grpc:
     deposit:
-      host: ${GRPC_DEPOSIT_HOST:localhost}
-      port: ${GRPC_DEPOSIT_PORT:6565}
+      host: ${GRPC_DEPOSIT_HOST}
+      port: ${GRPC_DEPOSIT_PORT}
     withdraw:
-      host: ${GRPC_WITHDRAW_HOST:localhost}
-      port: ${GRPC_WITHDRAW_PORT:6566}
+      host: ${GRPC_WITHDRAW_HOST}
+      port: ${GRPC_WITHDRAW_PORT}
   data:
     redis:
-#      cluster:
-#        nodes:
-#          - ${REDIS_CLUSTER_HOST}:7001
-#          - ${REDIS_CLUSTER_HOST}:7002
-#          - ${REDIS_CLUSTER_HOST}:7003
-#          - ${REDIS_CLUSTER_HOST}:7004
-#          - ${REDIS_CLUSTER_HOST}:7005
-#          - ${REDIS_CLUSTER_HOST}:7006
-#        max-redirects: ${REDIS_CLUSTER_MAX_REDIRECTS:3}
-      password: ${REDIS_CLUSTER_PASSWORD}
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD}
 
 infra:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
-    transactional-timeout: ${KAFKA_TRANSACTION_TIMEOUT:10000}s
+    transactional-timeout: 10000s
     producer-client-id-prefix: remittance
+
+
+armeria:
+  ports:
+    - port: ${ARMERIA_PORT:9098}
+      protocol: http
+  graceful-shutdown-quiet-period-millis: 2000
+  graceful-shutdown-timeout-millis: 10000
+  metrics:
+    enable-prometheus: true
+    prometheus-metric-collector-registry: promRegistry
+    metrics-path: /internal/metrics
 
 remittance:
   idempotency-ttl: 10m
