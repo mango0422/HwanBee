@@ -13,6 +13,6 @@ ENV PATH="${JAVA_HOME}/bin:${PATH}"
 # 3단계: 애플리케이션 실행용 이미지 구성
 FROM base-jre AS runtime
 WORKDIR /app
-COPY build/libs/oauth-0.0.1-SNAPSHOT.jar app.jar
+COPY build/libs/*.jar app.jar
 EXPOSE 8085
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

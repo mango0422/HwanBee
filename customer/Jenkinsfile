@@ -20,7 +20,7 @@ pipeline {
         AWS_REGION                    = 'ap-northeast-2'
         AWS_ACCOUNT_ID                = '968382676238' // <-- 실제 AWS 계정 ID로 변경 필수
         ECR_REPOSITORY                = "${MODULE_NAME}"
-        ECR_IMAGE_FULL_URI            = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}"
+        ECR_IMAGE_FULL_URI            = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/hbbhbank${ECR_REPOSITORY}"
         
         // 매니페스트 리포지토리 URL
         GIT_MANIFEST_REPOSITORY_URL   = 'https://github.com/HBBHBank/kube-manifest'
