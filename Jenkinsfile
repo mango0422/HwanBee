@@ -110,7 +110,7 @@ pipeline {
         stage('Trigger Server-Module Pipelines') {
             steps {
                 script {
-                    def modules = env.MODULES_TO_BUILD.split(',')
+                    def modules = (env.MODULES_TO_BUILD ?: '').split(',').findAll { it?.trim() }
                     echo "[Orchestrator] 순차적으로 하위 Job 호출 시작: ${modules}"
 
                     modules.each { modName ->
@@ -128,25 +128,29 @@ pipeline {
     post {
         success {
             echo "[Orchestrator] 전체 빌드 성공"
-            discordSend (
-                description: "성공 알림",
-                footer: "전체 빌드 파이프라인이 성공적으로 완료되었습니다.",
-                link: env.BUILD_URL,
-                result: currentBuild.currentResult,
-                title: "✅ 전체 파이프라인 빌드 성공",
-                webhookURL: "${DISCORD_WEBHOOK_URL}"
-            )
+            withCredentials([string(credentialsId: "${DISCORD_WEBHOOK_URL}", variable: 'DISCORD_URL')]) {
+                discordSend (
+                    description: "성공 알림",
+                    footer: "전체 빌드 파이프라인이 성공적으로 완료되었습니다.",
+                    link: env.BUILD_URL,
+                    result: currentBuild.currentResult,
+                    title: "✅ 전체 파이프라인 빌드 성공",
+                    webhookURL: DISCORD_URL
+                )
+            }
         }
         failure {
             echo "[Orchestrator] 전체 빌드 실패"
-            discordSend (
-                description: "실패 알림",
-                footer: "전체 빌드 파이프라인 중 오류 발생.",
-                link: env.BUILD_URL,
-                result: currentBuild.currentResult,
-                title: "❌ 전체 파이프라인 빌드 실패",
-                webhookURL: "${DISCORD_WEBHOOK_URL}"
-            )
+            withCredentials([string(credentialsId: "${DISCORD_WEBHOOK_URL}", variable: 'DISCORD_URL')]) {
+                discordSend (
+                    description: "실패 알림",
+                    footer: "전체 빌드 파이프라인 중 오류 발생.",
+                    link: env.BUILD_URL,
+                    result: currentBuild.currentResult,
+                    title: "❌ 전체 파이프라인 빌드 실패",
+                    webhookURL: DISCORD_URL
+                )
+            }
         }
     }
 }
