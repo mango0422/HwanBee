@@ -80,7 +80,7 @@ public class RemittanceController {
         );
 
         // 3) 서비스 호출 (동기 방식)
-        remittanceTxService.remit2(cmd);
+        remittanceTxService.remitSync(cmd);
 
         // 4) 응답 생성
         RemittanceResponseDto dto = RemittanceResponseDto.of(txId, Instant.now().toString());
