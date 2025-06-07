@@ -36,7 +36,7 @@ public class RemittanceOrchestratorConsumer {
             switch (RemittanceStatus.valueOf(e.stepName())) {
 
                 case PENDING -> {
-                    updater.advance(e.sagaId(), StepEvent.WITHDRAW_REQUESTED);
+                    updater.advance(e.sagaId(), e.clientTxId(), StepEvent.WITHDRAW_REQUESTED);
 
                     txService.markWithdrawProcessing(e.sagaId());
                     WithdrawResponse wr = withdrawGrpc.withdraw(e.sagaId(), e.fromAccount(), e.amount(), e.currency());
@@ -46,7 +46,7 @@ public class RemittanceOrchestratorConsumer {
                 }
 
                 case WITHDRAWN -> {
-                    updater.advance(e.sagaId(), StepEvent.DEPOSIT_REQUESTED);
+                    updater.advance(e.sagaId(),e.clientTxId(), StepEvent.DEPOSIT_REQUESTED);
 
                     txService.markDepositProcessing(e.sagaId());
                     DepositResponse dr = depositGrpc.deposit(e.sagaId(), e.toAccount(), e.amount(), e.currency());
@@ -56,7 +56,7 @@ public class RemittanceOrchestratorConsumer {
                 }
 
                 case DEPOSITED -> {
-                    updater.advance(e.sagaId(), StepEvent.SAGA_SUCCEEDED);
+                    updater.advance(e.sagaId(), e.clientTxId(),StepEvent.SAGA_SUCCEEDED);
                     log.info("[Orchestrator][{}] Saga succeeded", e.sagaId());
                 }
             }
