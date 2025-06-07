@@ -6,27 +6,16 @@ import static baas.remittance.global.util.AmountConverter.fromGrpcAmount;
 import java.math.BigDecimal;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import baas.grpc.account.deposit.DepositResponse;
 import baas.grpc.account.verification.StatusRequest;
 import baas.grpc.account.verification.StatusResponse;
 import baas.grpc.account.verification.TransferRequest;
-import baas.infra.core.EventPublisher;
-import baas.remittance.client.grpc.DepositGrpcClient;
-import baas.remittance.config.RemittanceProperties;
-import baas.remittance.entity.Currency;
-import baas.remittance.entity.RemittanceStatus;
 import baas.remittance.entity.RemittanceTransaction;
 import baas.remittance.global.exception.RemittanceException;
 import baas.remittance.repository.RemittanceTransactionRepository;
 import baas.remittance.server.grpc.exception.ErrorMessages;
-import baas.remittance.service.RemittanceTxService;
-import baas.remittance.service.cache.RemittanceCache;
+import baas.remittance.server.grpc.service.VerificationDepositService;
 import baas.remittance.service.command.RemittanceCommand;
-import baas.remittance.service.event.RemittanceEvent;
-import baas.remittance.service.orchestration.RemittanceStatusUpdater;
-import baas.remittance.service.orchestration.StepEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -40,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 public class VerificationTransferService {
 
 	private final RemittanceTransactionRepository repo;
-	private final RemittanceTxService remitService;
+	private final VerificationDepositService verificationDepositService;
 
 	/**
 	 * 송금 검증 및 처리를 수행합니다.
@@ -60,7 +49,7 @@ public class VerificationTransferService {
 
 			// 2. 송금 명령 생성 및 실행
 			RemittanceCommand command = createRemittanceCommand(request, txId, amount);
-			remitService.remit2(command);
+			verificationDepositService.remitVerification(command);
 
 			log.info("송금 검증 처리 완료 - txId: {}", txId);
 

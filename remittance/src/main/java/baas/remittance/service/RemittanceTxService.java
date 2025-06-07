@@ -1,5 +1,7 @@
 package baas.remittance.service;
 
+import java.math.BigDecimal;
+
 import baas.grpc.account.deposit.DepositResponse;
 import baas.grpc.account.withdrawal.WithdrawResponse;
 import baas.remittance.client.grpc.DepositGrpcClient;
@@ -84,7 +86,7 @@ public class RemittanceTxService {
 
 
     @Transactional(transactionManager = "transactionManager")
-    public void remit2(RemittanceCommand cmd) {
+    public void remitSync(RemittanceCommand cmd) {
         // 1. 송금 트랜잭션 초기화
         initializeRemittanceTransaction(cmd);
 
@@ -104,6 +106,7 @@ public class RemittanceTxService {
             throw e;
         }
     }
+
 
     /**
      * 송금 트랜잭션 초기화
