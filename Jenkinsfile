@@ -133,7 +133,6 @@ pipeline {
                         return
                     }
 
-                    // 1. 병렬 실행을 위한 Map 구성
                     def parallelJobs = modules.collectEntries { modName ->
                         def jobName = "${modName}-pipeline"
                         echo "[Orchestrator] 병렬 호출 준비: ${jobName}"
@@ -147,12 +146,11 @@ pipeline {
                         }]
                     }
 
-                    // 2. 최대 동시 실행 개수 제한 (예: 3개)
+                    // 병렬 청크 분할 및 실행
                     def maxParallel = 3
                     def chunkList = parallelJobs.entrySet().toList().collate(maxParallel)
 
-                    // 3. 청크 단위로 병렬 실행
-                    chunkList.eachWithIndex { chunkMap, idx ->
+                    chunkList.eachWithIndex { entryList, idx ->
                         echo "[Orchestrator] 병렬 빌드 그룹 ${idx + 1} 실행 중 (최대 ${maxParallel}개)"
                         def chunkMap = entryList.collectEntries { [it.key, it.value] }
                         parallel chunkMap
@@ -160,6 +158,7 @@ pipeline {
                 }
             }
         }
+
 
     }
 
