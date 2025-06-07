@@ -61,6 +61,7 @@ class RemittanceStatusUpdaterTest {
     void testAdvance_InvalidEvent() {
         RemittanceTransaction tx = RemittanceTransaction.builder()
                 .transactionId("tx123")
+                .clientTransactionId("Ctx123")
                 .fromAccountNumber("111-111-111")
                 .toAccountNumber("222-222-222")
                 .amount(BigDecimal.ONE)
@@ -69,6 +70,6 @@ class RemittanceStatusUpdaterTest {
                 .build();
         when(repo.findById("tx123")).thenReturn(Optional.of(tx));
         assertThrows(IllegalStateException.class,
-                () -> updater.advance("tx123", StepEvent.DEPOSIT_SUCCESS));
+                () -> updater.advance("tx123", "Ctx123", StepEvent.DEPOSIT_SUCCESS));
     }
 }

@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 
 public record RemittanceEvent(
         String sagaId,
+		String clientTxId,
         String stepName,
         String fromAccount,
         String toAccount,
-        BigDecimal amount
+        BigDecimal amount,
+		String currency
 ) {}

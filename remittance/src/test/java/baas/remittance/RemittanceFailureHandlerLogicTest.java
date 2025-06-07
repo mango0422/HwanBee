@@ -45,8 +45,9 @@ class RemittanceFailureHandlerLogicTest {
     void testOn_Failed() {
         baas.remittance.service.event.RemittanceEvent event =
                 new baas.remittance.service.event.RemittanceEvent(
-                        "tx1", RemittanceStatus.FAILED.name(),
-                        "111-111-111", "222-222-222", BigDecimal.ONE
+                        "tx1", "Ctx1",RemittanceStatus.FAILED.name(),
+                        "111-111-111", "222-222-222", BigDecimal.ONE,
+                        "KRW"
                 );
         // compensate 메서드가 Mono 완료를 반환
         when(withdrawGrpc.compensate(anyString(), anyString(), any()))
@@ -62,8 +63,8 @@ class RemittanceFailureHandlerLogicTest {
         StepVerifier.create(Mono.delay(Duration.ofMillis(200))).verifyComplete();
 
         InOrder inOrder = inOrder(updater);
-        inOrder.verify(updater).advance("tx1", StepEvent.COMPENSATE_STARTED);
-        inOrder.verify(updater).advance("tx1", StepEvent.COMPENSATE_DONE);
+        inOrder.verify(updater).advance("tx1", "Ctx1",StepEvent.COMPENSATE_STARTED);
+        inOrder.verify(updater).advance("tx1", "Ctx1",StepEvent.COMPENSATE_DONE);
         verify(withdrawGrpc, times(1)).compensate("tx1", "111-111-111", BigDecimal.ONE);
         verify(depositGrpc, times(1)).compensate("tx1", "222-222-222", BigDecimal.ONE);
     }

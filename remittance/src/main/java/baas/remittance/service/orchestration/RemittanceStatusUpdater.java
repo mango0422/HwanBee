@@ -21,7 +21,7 @@ public class RemittanceStatusUpdater {
     private final RemittanceProperties props;
 
     @Transactional
-    public void advance(String txId, StepEvent event) {
+    public void advance(String txId, String clientTxId ,StepEvent event) {
 
         RemittanceTransaction tx = repo.findById(txId)
                 .orElseThrow(() -> new IllegalArgumentException("Transaction not found: " + txId));
@@ -38,11 +38,11 @@ public class RemittanceStatusUpdater {
         log.info("[StatusUpdater][{}] {} → {} (trigger: {})", txId, prev.name(), next.name(), event.name());
 
         try {
-            cache.put("orchestration:" + txId, next.name(), props.getStatusCacheTtl().getSeconds());
-            log.debug("[StatusUpdate][{}] Cached status: {} (ttl={}s)", txId, next.name(), props.getStatusCacheTtl().getSeconds());
+            cache.put("orchestration:" + clientTxId, next.name(), props.getStatusCacheTtl().getSeconds());
+            log.debug("[StatusUpdate][{}] Cached status: {} (ttl={}s)", clientTxId, next.name(), props.getStatusCacheTtl().getSeconds());
         } catch (Exception ex) {
             // Redis가 실패해도 DB 상태는 유지하도록. 운영 알람만 남김
-            log.warn("[StatusUpdater][{}] Redis 캐시에 상태 저장 실패: {}", txId, ex.getMessage(), ex);
+            log.warn("[StatusUpdater][{}] Redis 캐시에 상태 저장 실패: {}", clientTxId, ex.getMessage(), ex);
         }
     }
 }

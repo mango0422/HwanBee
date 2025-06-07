@@ -1,5 +1,6 @@
 package baas.account.dto.response;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import baas.accountdomain.entity.fcy.FcyAccount;
@@ -31,7 +32,10 @@ public record AccountDetailResDto(
 	LocalDate maturityDate,
 
 	@Schema(description = "계좌 유형 (KRW_SAVINGS / MULTI_CURRENCY_SAVINGS)", example = "KRW_SAVINGS")
-	String accountType
+	String accountType,
+
+	@Schema(description = "잔액", example = "1000000.00")
+	BigDecimal balance
 ) {
 	/**
 	 * FcyAccount 엔티티로부터 DTO 생성
@@ -44,7 +48,8 @@ public record AccountDetailResDto(
 			account.getProductCode(),
 			account.getOpenDate(),
 			account.getMaturityDate(),
-			productType.name()
+			productType.name(),
+			account.getBalance()
 		);
 	}
 
@@ -59,7 +64,8 @@ public record AccountDetailResDto(
 			account.getProductCode(),
 			account.getOpenDate(),
 			account.getMaturityDate(),
-			productType.name()
+			productType.name(),
+			account.getBalance()
 		);
 	}
 }

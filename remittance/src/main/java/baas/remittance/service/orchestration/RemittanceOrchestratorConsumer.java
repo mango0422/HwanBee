@@ -36,27 +36,27 @@ public class RemittanceOrchestratorConsumer {
             switch (RemittanceStatus.valueOf(e.stepName())) {
 
                 case PENDING -> {
-                    updater.advance(e.sagaId(), StepEvent.WITHDRAW_REQUESTED);
+                    updater.advance(e.sagaId(), e.clientTxId(), StepEvent.WITHDRAW_REQUESTED);
 
                     txService.markWithdrawProcessing(e.sagaId());
-                    WithdrawResponse wr = withdrawGrpc.withdraw(e.sagaId(), e.fromAccount(), e.amount());
+                    WithdrawResponse wr = withdrawGrpc.withdraw(e.sagaId(), e.fromAccount(), e.amount(), e.currency());
 
                     if (!wr.getSuccess()) throw new IllegalStateException("Withdraw failed");
                     txService.markWithdrawn(e.sagaId());   // 내부에서 WITHDRAWN 이벤트 발행
                 }
 
                 case WITHDRAWN -> {
-                    updater.advance(e.sagaId(), StepEvent.DEPOSIT_REQUESTED);
+                    updater.advance(e.sagaId(),e.clientTxId(), StepEvent.DEPOSIT_REQUESTED);
 
                     txService.markDepositProcessing(e.sagaId());
-                    DepositResponse dr = depositGrpc.deposit(e.sagaId(), e.toAccount(), e.amount());
+                    DepositResponse dr = depositGrpc.deposit(e.sagaId(), e.toAccount(), e.amount(), e.currency());
 
                     if (!dr.getSuccess()) throw new IllegalStateException("Deposit failed");
                     txService.markDeposited(e.sagaId());   // DEPOSITED 이벤트 발행
                 }
 
                 case DEPOSITED -> {
-                    updater.advance(e.sagaId(), StepEvent.SAGA_SUCCEEDED);
+                    updater.advance(e.sagaId(), e.clientTxId(),StepEvent.SAGA_SUCCEEDED);
                     log.info("[Orchestrator][{}] Saga succeeded", e.sagaId());
                 }
             }

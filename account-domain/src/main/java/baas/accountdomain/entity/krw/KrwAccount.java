@@ -108,7 +108,7 @@ public class KrwAccount extends BaseTimeEntity {
 			throw new IllegalArgumentException("출금액은 음수일 수 없습니다.");
 		}
 		if (this.balance.compareTo(amount) < 0) {
-			throw new IllegalArgumentException("입금액은 음수일 수 없습니다.");
+			throw new IllegalArgumentException("출금액은 음수일 수 없습니다.");
 		}
 		this.balance = this.balance.subtract(amount);
 	}

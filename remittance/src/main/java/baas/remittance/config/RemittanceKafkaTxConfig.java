@@ -46,11 +46,16 @@ public class RemittanceKafkaTxConfig {
 
     /* ④ DB + Kafka 묶는 ChainedTxManager (spring-data-commons) */
     @Bean("remitChainedTx")
-    @Primary
     public PlatformTransactionManager remitChainedTx(
             @Qualifier("jpaTxManager") PlatformTransactionManager jpaTm,
             KafkaTransactionManager<String, Object> kafkaTm) {
 
         return new SimpleChainedTransactionManager(jpaTm, kafkaTm);
+    }
+
+    @Bean("transactionManager")
+    @Primary
+    public PlatformTransactionManager transactionManager(EntityManagerFactory emf) {
+        return new JpaTransactionManager(emf);
     }
 }
