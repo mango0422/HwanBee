@@ -39,7 +39,7 @@ pipeline {
                 echo "[Orchestrator] GitHub 저장소에서 코드 체크아웃 중..."
                 checkout([
                     $class: 'GitSCM',
-                    branches: [[name: "*/${params.BRANCH_NAME}"]], // Use the BRANCH_NAME parameter
+                    branches: [[name: "*/main"]], // Use the BRANCH_NAME parameter
                     userRemoteConfigs: [[
                         url: "${GITHUB_REPOSITORY_URL}",
                         credentialsId: "${GITHUB_CREDENTIALS_ID}"
