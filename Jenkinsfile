@@ -16,7 +16,7 @@ pipeline {
         GITHUB_REPOSITORY_URL     = 'https://github.com/HBBHBank/HwanBee'
 
         // 4) (Optional) 이후 단계에서 BUILD 대상 모듈을 쉼표로 연결해 저장
-        MODULES_TO_BUILD          = '',
+        MODULES_TO_BUILD          = ''
     }
 
     stages {
