@@ -91,22 +91,25 @@ pipeline {
             }
         }
 
-        stage('Update and Push Manifest') {
+        stage('Checkout Manifest Repository') {
             steps {
-                script {
-                    // 1. 매니페스트 리포지토리 체크아웃
-                    dir('manifests_repo') {
-                        checkout([
-                            $class: 'GitSCM',
-                            branches: [[name: "*/main"]],
-                            userRemoteConfigs: [[
-                                url: "${env.GIT_MANIFEST_REPOSITORY_URL}",
-                                credentialsId: "${env.GITHUB_CREDENTIALS_ID}"
-                            ]]
-                        ])
-                    }
+                dir('manifests_repo') {
+                    checkout([
+                        $class: 'GitSCM',
+                        branches: [[name: "${params.BRANCH_NAME}"]],
+                        userRemoteConfigs: [[
+                            url: "${env.GIT_MANIFEST_REPOSITORY_URL}",
+                            credentialsId: "${env.GITHUB_CREDENTIALS_ID}"
+                        ]]
+                    ])
+                }
+            }
+        }
 
-                    dir('manifests_repo') {
+        stage('Update rollout.yaml and Push') {
+            steps {
+                dir('manifests_repo') {
+                    script {
                         def rolloutFilePath = "base/services/${env.MODULE_NAME}/${env.MODULE_NAME}-deployment.yaml"
                         def newImageTag = "image: ${env.ECR_IMAGE_FULL_URI}:${env.BUILD_NUMBER}"
 
@@ -120,22 +123,23 @@ pipeline {
 
                         echo "Updated ${rolloutFilePath} with new image: ${newImageTag}"
 
-                        // GitHub 저장소에 변경사항 커밋 및 푸시
                         withCredentials([usernamePassword(
                             credentialsId: "${env.GITHUB_CREDENTIALS_ID}",
                             usernameVariable: 'GITHUB_USERNAME',
                             passwordVariable: 'GITHUB_TOKEN'
                         )]) {
+                            writeFile file: 'askpass.sh', text: '#!/bin/sh\necho "$GITHUB_TOKEN"\n'
+                            sh 'chmod +x askpass.sh'
+
                             sh """
                             git config user.name 'mango0422'
                             git config user.email 'tom990422@gmail.com'
+                            git checkout ${params.BRANCH_NAME}
                             git add ${rolloutFilePath}
                             git commit -m 'Update ${env.MODULE_NAME} image version to ${env.BUILD_NUMBER} [skip ci]' || echo "No changes to commit."
-                            git push https://${GITHUB_USERNAME}:${GITHUB_TOKEN}@${env.GIT_MANIFEST_REPOSITORY_URL.replace('https://', '')} ${params.BRANCH_NAME}
+                            GIT_ASKPASS=./askpass.sh git push origin ${params.BRANCH_NAME}
                             """
                         }
-
-                        echo "Pushed updated manifest to ${env.GIT_MANIFEST_REPOSITORY_URL}/${params.BRANCH_NAME}"
                     }
                 }
             }
