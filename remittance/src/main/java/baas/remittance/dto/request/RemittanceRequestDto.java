@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 
 @Builder
 public record RemittanceRequestDto(
-    @NotBlank(message = "partransactionId는 필수입니다.")
+    @NotBlank(message = "partnerTransactionId는 필수입니다.")
     String partnerTransactionId,
 
     @NotBlank(message = "fromAccountNumber는 필수입니다.")
