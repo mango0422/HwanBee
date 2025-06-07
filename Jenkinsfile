@@ -37,9 +37,9 @@ pipeline {
                 script {
                     def prevCommit = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT?.trim()
                     def currCommit = env.GIT_COMMIT?.trim()
-                    def serverModules = env.SERVER_MODULES.split(',')
-                    def libModules    = env.LIB_MODULES.split(',')
-                    def allServers    = env.ALL_SERVERS.split(',')
+                    def serverModules = env.SERVER_MODULES?.split(',') ?: []
+                    def libModules    = env.LIB_MODULES?.split(',') ?: []
+                    def allServers    = env.ALL_SERVERS?.split(',') ?: []
                     def modulesToBuild = []
 
                     echo "[Orchestrator] 현재 커밋: ${currCommit}"
@@ -64,7 +64,9 @@ pipeline {
 
                         def changedFiles = diffOutput.split('\n')
                         changedFiles.each { filePath ->
-                            def topModule = filePath.tokenize('/')[0]
+                            def parts = filePath?.tokenize('/') ?: []
+                            if (parts.isEmpty()) return
+                            def topModule = parts[0]
                             if (!topModule) return
 
                             if (serverModules.contains(topModule)) {
@@ -75,11 +77,17 @@ pipeline {
                                 serverModules.each { srv ->
                                     def gradlePath = "${srv}/build.gradle"
                                     if (fileExists(gradlePath)) {
-                                        def content = readFile(gradlePath)
-                                        if (content =~ /implementation project\s*\(\s*':${topModule}'\s*\)/) {
-                                            modulesToBuild << srv
-                                            echo "  → ${srv} 모듈이 ${topModule}를 참조함"
+                                        try {
+                                            def content = readFile(gradlePath)
+                                            if (content =~ /implementation project\s*\(\s*':${topModule}'\s*\)/) {
+                                                modulesToBuild << srv
+                                                echo "  → ${srv} 모듈이 ${topModule}를 참조함"
+                                            }
+                                        } catch (err) {
+                                            echo "  → ${srv} 모듈에서 build.gradle 읽기 실패: ${err.getMessage()}"
                                         }
+                                    } else {
+                                        echo "  → ${srv} 모듈에 build.gradle 파일 없음"
                                     }
                                 }
                             }
@@ -87,10 +95,10 @@ pipeline {
                     }
 
                     modulesToBuild = modulesToBuild.unique()
-                    if (modulesToBuild.isEmpty()) {
-                        echo "[Orchestrator] 최종 빌드 대상 없음 → 빌드 중단"
+                    if (!diffOutput?.trim()) {
+                        echo "[Orchestrator] 변경된 파일 없음 → 빌드 스킵"
                         currentBuild.result = 'SUCCESS'
-                        error("No server modules to build.")
+                        error("No changes detected between ${prevCommit} and ${currCommit}")
                     }
 
                     env.MODULES_TO_BUILD = modulesToBuild.join(',')
