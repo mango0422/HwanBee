@@ -13,4 +13,6 @@ public interface WithdrawalRepository extends JpaRepository<Withdrawal, Long> {
 	Optional<Withdrawal> findByWithdrawalId(String withdrawalId);
 
 	List<Withdrawal> findByParentTransactionId(String parentTransactionId);
+
+	boolean existsByParentTransactionId(String transactionId);
 }

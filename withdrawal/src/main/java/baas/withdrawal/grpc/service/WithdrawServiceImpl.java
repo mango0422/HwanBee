@@ -1,12 +1,12 @@
 package baas.withdrawal.grpc.service;
 
 
-import java.time.Duration;
 import java.time.Instant;
 
-import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.stereotype.Component;
 
+import baas.grpc.account.withdrawal.CompensateWithdrawRequest;
+import baas.grpc.account.withdrawal.CompensateWithdrawResponse;
 import baas.grpc.account.withdrawal.WithdrawRequest;
 import baas.grpc.account.withdrawal.WithdrawResponse;
 import baas.grpc.account.withdrawal.WithdrawServiceGrpc;
@@ -14,6 +14,7 @@ import baas.withdrawal.grpc.exception.ErrorMessages;
 import baas.withdrawal.service.TransactionIdGenerator;
 import baas.withdrawal.service.WithdrawService;
 import baas.withdrawal.service.cache.IdempotencyService;
+import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 
 import java.time.format.DateTimeFormatter;
@@ -116,6 +117,48 @@ public class WithdrawServiceImpl extends WithdrawServiceGrpc.WithdrawServiceImpl
 			.setProcessedAt(ISO_FORMATTER.format(Instant.now()))
 			.build();
 	}
+
+	@Override
+	public void compensateWithdraw(CompensateWithdrawRequest request, StreamObserver<CompensateWithdrawResponse> responseObserver){
+		String compensatedWithdrawId = TransactionIdGenerator.generateWithdrawTxId();
+		String key = "compensate:withdraw:" + request.getTransactionId();
+		if (Boolean.TRUE.equals(idempotencyService.exists(key))) {
+			// 이미 보상 처리된 경우
+			String withdrawId = idempotencyService.get(key);
+			CompensateWithdrawResponse response = createSuccessResponseForCompensation(request, withdrawId);
+			responseObserver.onNext(response);
+			responseObserver.onCompleted();
+			return;
+		}
+
+		try {
+			withdrawService.compensateWithdraw(request, compensatedWithdrawId);
+
+			idempotencyService.save(key, compensatedWithdrawId);
+
+			CompensateWithdrawResponse response = createSuccessResponseForCompensation(request, compensatedWithdrawId);
+			responseObserver.onNext(response);
+			responseObserver.onCompleted();
+		} catch (Exception e) {
+			log.error("보상 출금 처리 실패: {}", e.getMessage(), e);
+			responseObserver.onError(
+				Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException()
+			);
+		}
+
+
+	}
+
+	private CompensateWithdrawResponse createSuccessResponseForCompensation(CompensateWithdrawRequest request, String withdrawId) {
+		return CompensateWithdrawResponse.newBuilder()
+			.setSuccess(true)
+			.setTransactionId(withdrawId)
+			.setResultMessage(String.format("계좌 %s에 대한 보상 출금 완료",
+				request.getAccountNumber()))
+			.setProcessedAt(ISO_FORMATTER.format(Instant.now()))
+			.build();
+	}
+
 }
 
 

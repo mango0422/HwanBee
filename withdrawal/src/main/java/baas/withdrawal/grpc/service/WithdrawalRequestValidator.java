@@ -4,6 +4,7 @@ import static baas.accountdomain.entity.common.CurrencyCode.*;
 
 import org.springframework.stereotype.Component;
 
+import baas.grpc.account.withdrawal.CompensateWithdrawRequest;
 import baas.grpc.account.withdrawal.WithdrawRequest;
 import baas.withdrawal.grpc.exception.ErrorMessages;
 
@@ -20,6 +21,13 @@ public class WithdrawalRequestValidator {
 	 * @throws IllegalArgumentException 유효하지 않은 요청인 경우
 	 */
 	public void validate(WithdrawRequest request) {
+		validateTransactionId(request.getTransactionId());
+		validateAccountNumber(request.getAccountNumber());
+		validateAmount(request.getAmount());
+		validateCurrency(request.getCurrency());
+	}
+
+	public void validate(CompensateWithdrawRequest request) {
 		validateTransactionId(request.getTransactionId());
 		validateAccountNumber(request.getAccountNumber());
 		validateAmount(request.getAmount());
@@ -51,6 +59,9 @@ public class WithdrawalRequestValidator {
 
 		// 통화 코드 형식 검증 (예: KRW, USD 등)
 		fromCodeForGrpc(currency);
+	}
+
+	public void validateCompensate(CompensateWithdrawRequest request) {
 	}
 }
 
