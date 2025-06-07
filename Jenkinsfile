@@ -37,9 +37,9 @@ pipeline {
                 script {
                     def prevCommit = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT?.trim()
                     def currCommit = env.GIT_COMMIT?.trim()
-                    def serverModules = env.SERVER_MODULES?.split(',') ?: []
-                    def libModules    = env.LIB_MODULES?.split(',') ?: []
-                    def allServers    = env.ALL_SERVERS?.split(',') ?: []
+                    def serverModules = env.SERVER_MODULES?.split(',')?.toList() ?: []
+                    def libModules    = env.LIB_MODULES?.split(',')?.toList() ?: []
+                    def allServers    = env.ALL_SERVERS?.split(',')?.toList() ?: []
                     def modulesToBuild = []
 
                     echo "[Orchestrator] 현재 커밋: ${currCommit}"
@@ -47,7 +47,7 @@ pipeline {
 
                     if (!prevCommit) {
                         echo "[Orchestrator] 최초 빌드로 판단. 모든 서버 모듈을 대상으로 설정합니다."
-                        modulesToBuild = allServers
+                        modulesToBuild = allServers.toList() // 반드시 List로 변환
                     } else {
                         def diffOutput = sh(
                             script: "git diff --name-only ${prevCommit} ${currCommit}",
@@ -94,13 +94,7 @@ pipeline {
                         }
                     }
 
-                    modulesToBuild = modulesToBuild.unique()
-                    if (!diffOutput?.trim()) {
-                        echo "[Orchestrator] 변경된 파일 없음 → 빌드 스킵"
-                        currentBuild.result = 'SUCCESS'
-                        error("No changes detected between ${prevCommit} and ${currCommit}")
-                    }
-
+                    modulesToBuild = modulesToBuild.toList().unique() // 💥 에러 수정 포인트
                     env.MODULES_TO_BUILD = modulesToBuild.join(',')
                     echo "[Orchestrator] 최종 빌드 대상: ${env.MODULES_TO_BUILD}"
                 }
