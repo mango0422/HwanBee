@@ -126,23 +126,40 @@ pipeline {
             steps {
                 script {
                     def modules = (env.MODULES_TO_BUILD ?: '').split(',').findAll { it?.trim() }
-                    echo "[Orchestrator] 하위 Job 호출 시작 → 대상 모듈: ${modules}"
+                    echo "[Orchestrator] 하위 Job 병렬 호출 시작 → 대상 모듈: ${modules}"
 
                     if (modules.isEmpty()) {
                         echo "[Orchestrator] 실행할 모듈이 없습니다. 스킵합니다."
                         return
                     }
 
-                    modules.each { modName ->
+                    // 1. 병렬 실행을 위한 Map 구성
+                    def parallelJobs = modules.collectEntries { modName ->
                         def jobName = "${modName}-pipeline"
-                        echo "[Orchestrator] 호출: ${jobName} (branch=${env.BRANCH_NAME})"
-                        build job: jobName,
-                            parameters: [string(name: 'BRANCH_NAME', value: env.BRANCH_NAME)],
-                            wait: true
+                        echo "[Orchestrator] 병렬 호출 준비: ${jobName}"
+
+                        ["${modName}" : {
+                            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                build job: jobName,
+                                    parameters: [string(name: 'BRANCH_NAME', value: env.BRANCH_NAME)],
+                                    wait: true
+                            }
+                        }]
+                    }
+
+                    // 2. 최대 동시 실행 개수 제한 (예: 3개)
+                    def maxParallel = 3
+                    def parallelChunks = parallelJobs.collate(maxParallel)
+
+                    // 3. 청크 단위로 병렬 실행
+                    parallelChunks.eachWithIndex { chunkMap, idx ->
+                        echo "[Orchestrator] 병렬 빌드 그룹 ${idx + 1} 실행 중 (최대 ${maxParallel}개)"
+                        parallel chunkMap
                     }
                 }
             }
         }
+
     }
 
     post {
