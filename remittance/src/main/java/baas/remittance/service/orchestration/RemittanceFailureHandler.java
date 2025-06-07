@@ -32,8 +32,8 @@ public class RemittanceFailureHandler {
         log.info("[Failure][{}] compensation start", e.sagaId());
 
         Mono.when(
-                        withdrawGrpc.compensate(e.sagaId(), e.fromAccount(), e.amount()),
-                        depositGrpc.compensate(e.sagaId(), e.toAccount(), e.amount())
+                        withdrawGrpc.compensate(e),
+                        depositGrpc.compensate(e)
                 )
                 .publishOn(Schedulers.boundedElastic())
                 .doOnSuccess(v -> {

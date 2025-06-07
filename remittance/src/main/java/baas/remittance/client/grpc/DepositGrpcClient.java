@@ -2,6 +2,7 @@ package baas.remittance.client.grpc;
 
 import baas.grpc.account.deposit.*;
 import baas.remittance.global.exception.GrpcClientErrorHandler;
+import baas.remittance.service.event.RemittanceEvent;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import lombok.RequiredArgsConstructor;
@@ -82,11 +83,15 @@ public class DepositGrpcClient {
     }
 
     // 보상 트랜잭션은 기존 GrpcClientHelper 방식 유지 (비동기)
-    public Mono<CompensateDepositResponse> compensate(String txId, String to, BigDecimal amount) {
+    public Mono<CompensateDepositResponse> compensate(RemittanceEvent e) {
         var req = CompensateDepositRequest.newBuilder()
-            .setTransactionId(txId)
-            .setAccountNumber(to)
-            .setAmount(toMinorUnit(amount))
+            .setTransactionId(e.sagaId())
+            .setAccountNumber(e.toAccount())
+            .setAmount(toMinorUnit(e.amount()))
+            .setPurpose("입금 보상")
+            .setRequesterSystem("MOBILE")
+            .setRequestDatetime(DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(LocalDateTime.now()))
+            .setCurrency(e.currency())
             .build();
 
         return GrpcClientHelper.unary(
@@ -104,4 +109,6 @@ public class DepositGrpcClient {
             ? GrpcClientErrorHandler.map(sre, false)
             : t;
     }
+
+
 }
