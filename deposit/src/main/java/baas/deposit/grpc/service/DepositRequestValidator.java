@@ -5,6 +5,7 @@ import static baas.accountdomain.entity.common.CurrencyCode.*;
 import org.springframework.stereotype.Component;
 
 import baas.deposit.grpc.exception.ErrorMessages;
+import baas.grpc.account.deposit.CompensateDepositRequest;
 import baas.grpc.account.deposit.DepositRequest;
 
 /**
@@ -20,6 +21,13 @@ public class DepositRequestValidator {
 	 * @throws IllegalArgumentException 유효하지 않은 요청인 경우
 	 */
 	public void validate(DepositRequest request) {
+		validateTransactionId(request.getTransactionId());
+		validateAccountNumber(request.getAccountNumber());
+		validateAmount(request.getAmount());
+		validateCurrency(request.getCurrency());
+	}
+
+	public void validate(CompensateDepositRequest request) {
 		validateTransactionId(request.getTransactionId());
 		validateAccountNumber(request.getAccountNumber());
 		validateAmount(request.getAmount());
