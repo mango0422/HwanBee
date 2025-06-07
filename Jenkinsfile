@@ -33,7 +33,7 @@ pipeline {
                     footer: "빌드가 시작했습니다",
                     link: env.BUILD_URL, result: currentBuild.currentResult,
                     title: "[Orchestrator] 빌드 시작",
-                    webhookUrl: "${env.DISCORD_WEBHOOK_URL}",
+                    webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
                 }
                 script {
                     // -- 1) Jenkins가 자동으로 제공하는 Git 변수 가져오기 --
