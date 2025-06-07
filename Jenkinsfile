@@ -8,7 +8,7 @@ pipeline {
         ALL_SERVERS           = "${SERVER_MODULES}"
         
         // Jenkins Credentials & GitHub 설정
-        DISCORD_WEBHOOK_URL   = credentials('DISCORD_WEBHOOK_URL_CREDENTIAL')
+        DISCORD_WEBHOOK_URL   = 'DISCORD_WEBHOOK_URL_CREDENTIAL'
         GITHUB_CREDENTIALS_ID = 'GITHUB_TOKEN_CREDENTIAL'
         GITHUB_REPOSITORY_URL = 'https://github.com/HBBHBank/HwanBee'
 
@@ -120,25 +120,22 @@ pipeline {
     post {
         success {
             echo "[Orchestrator] 전체 빌드 성공"
-            discordSend(
+            discordSend (
                 description: "성공 알림",
                 footer: "전체 빌드 파이프라인이 성공적으로 완료되었습니다.",
                 link: env.BUILD_URL,
                 result: currentBuild.currentResult,
                 title: "✅ 전체 파이프라인 빌드 성공",
-                webhookUrl: env.DISCORD_WEBHOOK_URL
+                webhookUrl: ${DISCORD_WEBHOOK_URL}
             )
         }
         failure {
             echo "[Orchestrator] 전체 빌드 실패"
-            discordSend(
-                description: "실패 알림",
+            discordSend description: "실패 알림",
                 footer: "전체 빌드 파이프라인 중 오류 발생.",
                 link: env.BUILD_URL,
                 result: currentBuild.currentResult,
                 title: "❌ 전체 파이프라인 빌드 실패",
-                webhookUrl: env.DISCORD_WEBHOOK_URL
-            )
-        }
+                webhookUrl: ${DISCORD_WEBHOOK_URL}
     }
 }
