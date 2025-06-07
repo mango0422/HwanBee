@@ -149,11 +149,12 @@ pipeline {
 
                     // 2. 최대 동시 실행 개수 제한 (예: 3개)
                     def maxParallel = 3
-                    def parallelChunks = parallelJobs.collate(maxParallel)
+                    def chunkList = parallelJobs.entrySet().toList().collate(maxParallel)
 
                     // 3. 청크 단위로 병렬 실행
-                    parallelChunks.eachWithIndex { chunkMap, idx ->
+                    chunkList.eachWithIndex { chunkMap, idx ->
                         echo "[Orchestrator] 병렬 빌드 그룹 ${idx + 1} 실행 중 (최대 ${maxParallel}개)"
+                        def chunkMap = entryList.collectEntries { [it.key, it.value] }
                         parallel chunkMap
                     }
                 }
