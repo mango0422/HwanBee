@@ -28,7 +28,7 @@ public class RemittanceFailureHandler {
 
         if (!RemittanceStatus.FAILED.name().equals(e.stepName())) return;
 
-        updater.advance(e.sagaId(), StepEvent.COMPENSATE_STARTED);
+        updater.advance(e.sagaId(), e.clientTxId(), StepEvent.COMPENSATE_STARTED);
         log.info("[Failure][{}] compensation start", e.sagaId());
 
         Mono.when(
@@ -37,7 +37,7 @@ public class RemittanceFailureHandler {
                 )
                 .publishOn(Schedulers.boundedElastic())
                 .doOnSuccess(v -> {
-                    updater.advance(e.sagaId(), StepEvent.COMPENSATE_DONE);
+                    updater.advance(e.sagaId(),e.clientTxId(), StepEvent.COMPENSATE_DONE);
                     log.info("[Failure][{}] compensation done", e.sagaId());
                 })
                 .doOnError(ex ->
