@@ -1,0 +1,178 @@
+// ====================================================
+// Jenkinsfile (Server Module - 효율적인 버전)
+// ====================================================
+pipeline {
+    agent any
+
+    parameters {
+        string(name: 'BRANCH_NAME', defaultValue: 'main', description: '오케스트레이터로부터 전달받은 빌드할 브랜치 이름')
+    }
+
+    environment {
+        MODULE_NAME                   = 'deposit'
+        BUILD_ARTIFACT_DIR            = "build/libs"
+        DISCORD_WEBHOOK_URL           = credentials('DISCORD_WEBHOOK_URL_CREDENTIAL')
+        GITHUB_CREDENTIALS_ID         = 'GITHUB_TOKEN_CREDENTIAL'
+        
+        // 메인 리포지토리 URL (HwanBee)
+        GITHUB_REPOSITORY_URL         = 'https://github.com/HBBHBank/HwanBee'
+        
+        AWS_REGION                    = 'ap-northeast-2'
+        AWS_ACCOUNT_ID                = '968382676238' // <-- 실제 AWS 계정 ID로 변경 필수
+        ECR_REPOSITORY                = "${MODULE_NAME}"
+        ECR_IMAGE_FULL_URI            = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}"
+        
+        // 매니페스트 리포지토리 URL
+        GIT_MANIFEST_REPOSITORY_URL   = 'https://github.com/HBBHBank/kube-manifest'
+    }
+
+    stages {
+        stage('Checkout Repositories') {
+            steps {
+                script {
+                    discordSend description: "리포지토리 체크아웃 시작",
+                                footer: "${env.MODULE_NAME} 파이프라인이 코드 및 매니페스트 리포지토리를 체크아웃합니다.",
+                                link: env.BUILD_URL,
+                                title: "[${env.MODULE_NAME}] 리포지토리 체크아웃",
+                                webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
+                }
+                
+                // 1. 메인 코드 리포지토리 (HwanBee)를 'src' 디렉토리에 체크아웃
+                dir('src') {
+                    git branch: "${params.BRANCH_NAME}", credentialsId: "${env.GITHUB_CREDENTIALS_ID}", url: "${env.GITHUB_REPOSITORY_URL}"
+                }
+
+                // 2. 매니페스트 리포지토리 (kube-manifest)를 'manifests' 디렉토리에 체크아웃
+                dir('manifests') {
+                    git branch: "${params.BRANCH_NAME}", credentialsId: "${env.GITHUB_CREDENTIALS_ID}", url: "${env.GIT_MANIFEST_REPOSITORY_URL}"
+                }
+            }
+        }
+
+        stage('Build Module') {
+            steps {
+                script {
+                    discordSend description: "모듈 빌드 시작",
+                                footer: "${env.MODULE_NAME} 모듈을 빌드합니다.",
+                                link: env.BUILD_URL,
+                                title: "[${env.MODULE_NAME}] 모듈 빌드",
+                                webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
+                }
+                // 'src' 디렉토리 안의 해당 모듈 디렉토리로 이동하여 빌드
+                dir("src/${env.MODULE_NAME}") {
+                    sh "chmod +x gradlew"
+                    // 모노레포 루트의 gradlew를 사용하기 위해 'src' 디렉토리로 이동 후 빌드 명령 실행
+                    sh "cd ../.. && ./gradlew :${env.MODULE_NAME}:clean :${env.MODULE_NAME}:build -x test"
+                }
+            }
+        }
+
+        stage('Archive Artifacts') {
+            steps {
+                script {
+                    discordSend description: "아티팩트 아카이브 시작",
+                                footer: "${env.MODULE_NAME} 빌드 결과물을 아카이브합니다.",
+                                link: env.BUILD_URL,
+                                title: "[${env.MODULE_NAME}] 아티팩트 아카이브",
+                                webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
+                }
+                // 아티팩트 경로는 'src' 디렉토리 내부에 있으므로 경로를 올바르게 지정
+                archiveArtifacts artifacts: "src/${env.MODULE_NAME}/${env.BUILD_ARTIFACT_DIR}/*.jar",
+                                 fingerprint: true
+                echo "Artifacts archived: src/${env.MODULE_NAME}/${env.BUILD_ARTIFACT_DIR}/*.jar"
+            }
+        }
+
+        stage('Build and Push Docker Image to ECR') {
+            when {
+                expression { params.BRANCH_NAME == 'main' }
+            }
+            steps {
+                script {
+                    discordSend description: "Docker 이미지 빌드 및 ECR 푸시 시작",
+                                footer: "${env.MODULE_NAME} Docker 이미지를 빌드하고 ECR에 푸시합니다.",
+                                link: env.BUILD_URL,
+                                title: "[${env.MODULE_NAME}] Docker/ECR",
+                                webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
+                }
+                withAWS(credentials: 'AWS_ECR_CREDENTIALS', region: "${env.AWS_REGION}") {
+                    sh "aws ecr get-login-password --region ${env.AWS_REGION} | docker login --username AWS --password-stdin ${env.AWS_ACCOUNT_ID}.dkr.ecr.${env.AWS_REGION}.amazonaws.com"
+                }
+
+                def fullImageName = "${env.ECR_IMAGE_FULL_URI}:${env.BUILD_NUMBER}"
+                def latestImageName = "${env.ECR_IMAGE_FULL_URI}:latest"
+
+                echo "Building Docker image: ${fullImageName}"
+                // Dockerfile이 'src/${env.MODULE_NAME}' 안에 있으므로 해당 디렉토리에서 Docker 빌드 실행
+                dir("src/${env.MODULE_NAME}") {
+                    sh "docker build -t ${fullImageName} -t ${latestImageName} ."
+                }
+
+                echo "Pushing Docker image: ${fullImageName} and ${latestImageName}"
+                sh "docker push ${fullImageName}"
+                sh "docker push ${latestImageName}"
+                echo "Docker image pushed to ECR: ${fullImageName}"
+            }
+        }
+
+        stage('Update and Push Manifest') {
+            when {
+                expression { params.BRANCH_NAME == 'main' }
+            }
+            steps {
+                script {
+                    discordSend description: "매니페스트 업데이트 및 푸시 시작",
+                                footer: "${env.MODULE_NAME} 배포 매니페스트를 업데이트하고 푸시합니다.",
+                                link: env.BUILD_URL,
+                                title: "[${env.MODULE_NAME}] 매니페스트 업데이트",
+                                webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
+                }
+                // 'manifests' 디렉토리 안에서 매니페스트 파일 수정 및 Git 작업 수행
+                dir('manifests') {
+                    def rolloutFilePath = "base/services/${env.MODULE_NAME}/${env.MODULE_NAME}-deployment.yaml"
+                    def newImageTag = "image: ${env.ECR_IMAGE_FULL_URI}:${env.BUILD_NUMBER}"
+
+                    if (!fileExists(rolloutFilePath)) {
+                        error("Rollout file not found at: ${rolloutFilePath} in manifest repository.")
+                    }
+
+                    def fileContent = readFile(rolloutFilePath)
+                    def modifiedContent = fileContent.replaceAll("image:.*", "${newImageTag}")
+                    writeFile file: rolloutFilePath, text: modifiedContent
+
+                    echo "Updated ${rolloutFilePath} with new image: ${newImageTag}"
+
+                    // GitHub 저장소에 변경사항 커밋 및 푸시
+                    withCredentials([usernamePassword(credentialsId: "${env.GITHUB_CREDENTIALS_ID}", passwordVariable: 'GITHUB_TOKEN', usernameVariable: 'GITHUB_USERNAME')]) {
+                        sh """
+                        git config user.name 'mango0422'
+                        git config user.email 'tom990422@gmail.com'
+                        git add ${rolloutFilePath}
+                        git commit -m 'Update ${env.MODULE_NAME} image version to ${env.BUILD_NUMBER} [skip ci]'
+                        git push origin ${params.BRANCH_NAME}
+                        """
+                    }
+                    echo "Pushed updated manifest to ${env.GIT_MANIFEST_REPOSITORY_URL}/${params.BRANCH_NAME}"
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            discordSend description: "성공 알림", footer: "${env.MODULE_NAME} 파이프라인이 성공적으로 완료되었습니다.", link: env.BUILD_URL, result: currentBuild.currentResult, title: "[${env.MODULE_NAME}] 빌드 성공", webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
+        }
+        failure {
+            discordSend description: "실패 알림", footer: "${env.MODULE_NAME} 파이프라인 빌드 중 오류가 발생했습니다.", link: env.BUILD_URL, result: currentBuild.currentResult, title: "[${env.MODULE_NAME}] 빌드 실패", webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
+        }
+        aborted {
+            discordSend description: "중단 알림", footer: "${env.MODULE_NAME} 파이프라인이 중단되었습니다.", link: env.BUILD_URL, result: currentBuild.currentResult, title: "[${env.MODULE_NAME}] 파이프라인 중단", webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
+        }
+        unstable {
+            discordSend description: "불안정 알림", footer: "${env.MODULE_NAME} 파이프라인이 불안정합니다. (예: 테스트 실패)", link: env.BUILD_URL, result: currentBuild.currentResult, title: "[${env.MODULE_NAME}] 파이프라인 불안정", webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
+        }
+        always {
+            cleanWs()
+        }
+    }
+}
