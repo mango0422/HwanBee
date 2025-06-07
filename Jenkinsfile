@@ -15,9 +15,6 @@ pipeline {
         DISCORD_WEBHOOK_URL   = 'DISCORD_WEBHOOK_URL_CREDENTIAL'
         GITHUB_CREDENTIALS_ID = 'GITHUB_TOKEN_CREDENTIAL'
         GITHUB_REPOSITORY_URL = 'https://github.com/HBBHBank/HwanBee'
-
-        // 변경 감지 후 빌드 대상 모듈
-        MODULES_TO_BUILD      = ''
     }
 
     stages {
