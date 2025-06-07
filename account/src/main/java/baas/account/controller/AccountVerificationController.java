@@ -56,11 +56,11 @@ public class AccountVerificationController {
 	})
 	@PostMapping
 	public ResponseEntity<SuccessResponse<VerificationResDto>> requestVerification(
-		@Parameter(description = "1원 송금 인증 요청 정보", required = true)
+		@Parameter(description = "0원 송금 인증 요청 정보", required = true)
 		@RequestHeader("X-USER-ID") Long userId,
 		@Valid @RequestBody VerificationReqDto request) {
 
-		log.info("1원 인증 요청: accountNumber={}, currencyCode={}",
+		log.info("0원 인증 요청: accountNumber={}, currencyCode={}",
 			request.accountNumber(), request.currencyCode());
 
 		VerificationResDto verificationResDto = accountVerificationFacade.requestVerification(userId, request);
@@ -73,7 +73,7 @@ public class AccountVerificationController {
 	 */
 	@Operation(
 		summary = "인증코드 확인",
-		description = "1원 송금 시 전달된 인증코드를 확인하여 계좌 인증을 완료합니다."
+		description = "0원 송금 시 전달된 인증코드를 확인하여 계좌 인증을 완료합니다."
 	)
 	@ApiResponses(value = {
 		@ApiResponse(

@@ -22,7 +22,7 @@ public record VerificationResDto(
 		return new VerificationResDto(
 			transactionId,
 			VerificationStatus.PENDING.name(),
-			"1원 송금이 요청되었습니다. 수취내역의 인증번호를 확인해주세요."
+			"0원 송금이 요청되었습니다. 수취내역의 인증번호를 확인해주세요."
 		);
 	}
 
