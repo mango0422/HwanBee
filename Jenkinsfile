@@ -40,14 +40,15 @@ pipeline {
                     def serverModules = env.SERVER_MODULES?.split(',')?.toList() ?: []
                     def libModules    = env.LIB_MODULES?.split(',')?.toList() ?: []
                     def allServers    = env.ALL_SERVERS?.split(',')?.toList() ?: []
+
                     def modulesToBuild = []
 
                     echo "[Orchestrator] 현재 커밋: ${currCommit}"
-                    echo "[Orchestrator] 이전 커밋: ${prevCommit ?: '(없음, 최초 빌드)'}"
+                    echo "[Orchestrator] 이전 커밋: ${prevCommit ?: '(없음)'}"
 
-                    if (!prevCommit) {
-                        echo "[Orchestrator] 최초 빌드로 판단. 모든 서버 모듈을 대상으로 설정합니다."
-                        modulesToBuild = allServers.toList() // 반드시 List로 변환
+                    if (!prevCommit || prevCommit == currCommit) {
+                        echo "[Orchestrator] 최초 빌드 또는 동일 커밋 → 전체 모듈 빌드 대상"
+                        modulesToBuild = allServers.toList()
                     } else {
                         def diffOutput = sh(
                             script: "git diff --name-only ${prevCommit} ${currCommit}",
@@ -55,7 +56,7 @@ pipeline {
                         ).trim()
 
                         if (!diffOutput) {
-                            echo "[Orchestrator] 변경된 파일 없음 → 빌드 스킵"
+                            echo "[Orchestrator] 변경된 파일 없음 → 빌드 중단"
                             currentBuild.result = 'SUCCESS'
                             error("No changes detected between ${prevCommit} and ${currCommit}")
                         }
@@ -94,18 +95,37 @@ pipeline {
                         }
                     }
 
-                    modulesToBuild = modulesToBuild.toList().unique() // 💥 에러 수정 포인트
-                    env.MODULES_TO_BUILD = modulesToBuild.join(',')
+                    // 중복 제거 및 디버깅
+                    modulesToBuild = modulesToBuild.toList().unique()
+                    echo "[DEBUG] modulesToBuild 리스트: ${modulesToBuild}"
+                    def joinedModules = (modulesToBuild ?: []).join(',')
+                    echo "[DEBUG] modulesToBuild.join(',') 결과: ${joinedModules}"
+
+                    // env 변수에 저장 (split 가능하도록)
+                    env.MODULES_TO_BUILD = joinedModules
+
+                    if (!joinedModules?.trim()) {
+                        echo "[Orchestrator] 최종 빌드 대상이 없습니다. 파이프라인 종료"
+                        currentBuild.result = 'SUCCESS'
+                        error("No server modules to build.")
+                    }
+
                     echo "[Orchestrator] 최종 빌드 대상: ${env.MODULES_TO_BUILD}"
                 }
             }
         }
 
+
         stage('Trigger Server-Module Pipelines') {
             steps {
                 script {
                     def modules = (env.MODULES_TO_BUILD ?: '').split(',').findAll { it?.trim() }
-                    echo "[Orchestrator] 순차적으로 하위 Job 호출 시작: ${modules}"
+                    echo "[Orchestrator] 하위 Job 호출 시작 → 대상 모듈: ${modules}"
+
+                    if (modules.isEmpty()) {
+                        echo "[Orchestrator] 실행할 모듈이 없습니다. 스킵합니다."
+                        return
+                    }
 
                     modules.each { modName ->
                         def jobName = "${modName}-pipeline"
