@@ -126,7 +126,7 @@ pipeline {
                 link: env.BUILD_URL,
                 result: currentBuild.currentResult,
                 title: "✅ 전체 파이프라인 빌드 성공",
-                webhookUrl: ${DISCORD_WEBHOOK_URL}
+                webhookUrl: "${DISCORD_WEBHOOK_URL}"
             )
         }
         failure {
@@ -137,7 +137,7 @@ pipeline {
                 link: env.BUILD_URL,
                 result: currentBuild.currentResult,
                 title: "❌ 전체 파이프라인 빌드 실패",
-                webhookUrl: ${DISCORD_WEBHOOK_URL}
+                webhookUrl: "${DISCORD_WEBHOOK_URL}"
             )
         }
     }
