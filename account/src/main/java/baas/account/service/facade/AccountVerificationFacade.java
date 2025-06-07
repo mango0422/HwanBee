@@ -82,7 +82,10 @@ public class AccountVerificationFacade {
 			.orElseThrow(() -> new CurrencyNotSupportedException());
 	}
 
+	// 3자리 숫자 코드 (000 ~ 999)
 	private String generateCode() {
-		return String.valueOf((int) ((Math.random() * 900) + 100)); // 100 ~ 999
+		int code = (int)(Math.random() * 1000); // 0 ~ 999
+		return String.format("%03d", code); // 001 ~ 999
 	}
+
 }

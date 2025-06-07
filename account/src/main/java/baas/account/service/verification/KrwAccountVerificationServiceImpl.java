@@ -50,7 +50,7 @@ public class KrwAccountVerificationServiceImpl implements AccountVerificationSer
 	@Override
 	@Transactional(transactionManager = "krwTransactionManager")
 	public String sendVerificationAmount(String accountNumber, String currencyCode, String verificationCode) {
-		log.info("국내 계좌 1원 송금 시작: accountNumber={}, currencyCode={}", accountNumber, currencyCode);
+		log.info("국내 계좌 0원 송금 시작: accountNumber={}, currencyCode={}", accountNumber, currencyCode);
 
 		try {
 			// 1. 기존 진행중인 인증 확인
@@ -70,7 +70,7 @@ public class KrwAccountVerificationServiceImpl implements AccountVerificationSer
 			// 5. 송금 결과에 따른 트랜잭션 업데이트
 			if (isTransferSuccessful(response)) {
 				updateTransactionWithSuccess(transaction, response);
-				log.info("국내 계좌 1원 송금 성공: transactionId={}",
+				log.info("국내 계좌 0원 송금 성공: transactionId={}",
 					transaction.getTransactionId());
 				return transaction.getTransactionId();
 			} else {
@@ -81,7 +81,7 @@ public class KrwAccountVerificationServiceImpl implements AccountVerificationSer
 		} catch (VerificationException e) {
 			throw e;
 		} catch (Exception e) {
-			log.error("국내 계좌 1원 송금 중 예상치 못한 오류 발생: accountNumber={}", accountNumber, e);
+			log.error("국내 계좌 0원 송금 중 예상치 못한 오류 발생: accountNumber={}", accountNumber, e);
 			throw new VerificationException();
 		}
 	}
