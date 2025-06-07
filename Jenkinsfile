@@ -131,11 +131,14 @@ pipeline {
         }
         failure {
             echo "[Orchestrator] 전체 빌드 실패"
-            discordSend description: "실패 알림",
+            discordSend (
+                description: "실패 알림",
                 footer: "전체 빌드 파이프라인 중 오류 발생.",
                 link: env.BUILD_URL,
                 result: currentBuild.currentResult,
                 title: "❌ 전체 파이프라인 빌드 실패",
                 webhookUrl: ${DISCORD_WEBHOOK_URL}
+            )
+        }
     }
 }
