@@ -37,14 +37,14 @@ public class AccountVerificationFacade {
 			String verificationCode = generateCode();
 			log.info("인증코드 생성 완료: accountNumber={}, code={}", dto.accountNumber(), verificationCode);
 
-			// 3. 1원 송금 실행
+			// 3. 0원 송금 실행
 			String transactionId = service.sendVerificationAmount(
 				dto.accountNumber(),
 				dto.currencyCode(),
 				verificationCode
 			);
 
-			log.info("1원 송금 요청 성공: transactionId={}, accountNumber={}",
+			log.info("0원 송금 요청 성공: transactionId={}, accountNumber={}",
 				transactionId, dto.accountNumber());
 
 			// 4. 성공 응답 반환
@@ -83,6 +83,6 @@ public class AccountVerificationFacade {
 	}
 
 	private String generateCode() {
-		return String.valueOf((int) ((Math.random() * 9000) + 1000)); // 4자리 숫자 코드
+		return String.valueOf((int) ((Math.random() * 900) + 100)); // 100 ~ 999
 	}
 }
