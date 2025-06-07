@@ -42,9 +42,13 @@ public class VerificationTransferServiceImpl extends VerificationTransferService
 
 		// 거래 ID 생성
 		String remTransactionId = txIdGenerator.generateTxId("REM");
+		log.info("송금 요청 처리 시작: transactionId={}, fromAccount={}, toAccount={}, currency={}",
+				remTransactionId, request.getFromAccount(), request.getToAccount(), request.getCurrency());
 
 		// 0원 송금 로직 수행
 		verificationTransferService.processVerification(request, remTransactionId);
+		log.info("송금 검증 처리 완료: transactionId={}, fromAccount={}, toAccount={}",
+				remTransactionId, request.getFromAccount(), request.getToAccount());
 
 		// 응답 생성
 		TransferResponse response = createSuccessResponse(request, remTransactionId);

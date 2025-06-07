@@ -39,13 +39,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class VerificationTransferService {
 
-	private final EventPublisher<RemittanceEvent> eventPublisher;
-	private final RemittanceCache remittanceCache;
-	private final RemittanceProperties properties;
-	private final RemittanceTransactionRepository repo;           // JPA
-	private final DepositGrpcClient depositGrpc;
-	private final RemittanceTxService txService;
-	private final RemittanceStatusUpdater updater;
+	private final RemittanceTransactionRepository repo;
+	private final RemittanceTxService remitService;
 
 	/**
 	 * 송금 검증 및 처리를 수행합니다.
@@ -65,7 +60,7 @@ public class VerificationTransferService {
 
 			// 2. 송금 명령 생성 및 실행
 			RemittanceCommand command = createRemittanceCommand(request, txId, amount);
-			remit(command);
+			remitService.remit2(command);
 
 			log.info("송금 검증 처리 완료 - txId: {}", txId);
 
@@ -91,99 +86,6 @@ public class VerificationTransferService {
 			request.getCurrency(),
 			request.getMemo()
 		);
-	}
-
-	/**
-	 * 송금을 실행합니다.
-	 *
-	 * @param cmd 송금 명령
-	 */
-	@Transactional(transactionManager = "remitChainedTx")
-	public void remit(RemittanceCommand cmd) {
-		try {
-			log.info("송금 실행 시작 - txId: {}, clientTxId: {}", cmd.transactionId(), cmd.clientTransactionId());
-
-			// 1. 중복 거래 체크 (Idempotency)
-			checkDuplicateTransaction(cmd.clientTransactionId());
-
-			// 2. 캐시에 거래 정보 저장
-			cacheTransactionInfo(cmd);
-
-			// 3. DB에 거래 정보 저장
-			saveRemittanceTransaction(cmd);
-
-			// 4. 이벤트 발행
-			//publishRemittanceEvent(cmd);
-
-			updater.advance(cmd.transactionId(), cmd.clientTransactionId(), StepEvent.DEPOSIT_REQUESTED);
-
-			txService.markDepositProcessing(cmd.transactionId());
-			DepositResponse dr = depositGrpc.deposit(cmd.transactionId(),cmd.toAccountNumber(), cmd.amount(), cmd.currency());
-
-			if (!dr.getSuccess()) throw new IllegalStateException("Deposit failed");
-			txService.markDeposited(cmd.transactionId());   // DEPOSITED 이벤트 발행
-
-
-			log.info("송금 실행 완료 - txId: {}", cmd.transactionId());
-
-		} catch (RemittanceException e) {
-			log.error("송금 실행 중 비즈니스 오류 - txId: {}, error: {}", cmd.transactionId(), e.getMessage());
-			throw e;
-		} catch (Exception e) {
-			log.error("송금 실행 중 예상치 못한 오류 - txId: {}", cmd.transactionId(), e);
-			throw new IllegalArgumentException(ErrorMessages.TRANSACTION_FALIED);
-		}
-	}
-
-	private void saveRemittanceTransaction(RemittanceCommand cmd) {
-		RemittanceTransaction tx = RemittanceTransaction.builder()
-			.transactionId(cmd.transactionId())
-			.clientTransactionId(cmd.clientTransactionId())
-			.fromAccountNumber(cmd.fromAccountNumber())
-			.toAccountNumber(cmd.toAccountNumber())
-			.amount(cmd.amount())
-			.currency(Currency.valueOf(cmd.currency()))
-			.description(cmd.description())
-			.status(RemittanceStatus.PENDING)
-			.build();
-		repo.save(tx);
-	}
-
-	/**
-	 * 중복 거래를 체크합니다.
-	 */
-	private void checkDuplicateTransaction(String clientTransactionId) {
-		if (remittanceCache.existsTx(clientTransactionId)) {
-			throw new IllegalArgumentException(ErrorMessages.COMPLETED_TRANSATION_ID);
-		}
-	}
-
-	/**
-	 * 캐시에 거래 정보를 저장합니다.
-	 */
-	private void cacheTransactionInfo(RemittanceCommand cmd) {
-		long ttlSeconds = properties.getIdempotencyTtl().getSeconds();
-		remittanceCache.saveTx(cmd.clientTransactionId(), ttlSeconds);
-		log.debug("거래 정보 캐시 저장 완료 - clientTxId: {}, ttl: {}초", cmd.clientTransactionId(), ttlSeconds);
-	}
-
-
-	/**
-	 * 송금 이벤트를 발행합니다.
-	 */
-	private void publishRemittanceEvent(RemittanceCommand cmd) {
-		RemittanceEvent event = new RemittanceEvent(
-			cmd.transactionId(),
-			cmd.clientTransactionId(),
-			RemittanceStatus.PENDING.name(),
-			cmd.fromAccountNumber(),
-			cmd.toAccountNumber(),
-			cmd.amount(),
-			cmd.currency()
-		);
-
-		eventPublisher.publish("remittance.status", event);
-		log.debug("송금 이벤트 발행 완료 - txId: {}", cmd.transactionId());
 	}
 
 	public StatusResponse getStatus(StatusRequest request) {
