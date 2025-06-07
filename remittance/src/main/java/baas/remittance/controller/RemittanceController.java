@@ -36,7 +36,7 @@ public class RemittanceController {
      * - TODO 요청 본문을 Mono<RemittanceRequestDto> 형태로 받고,
      *   ID를 내부에서 생성하여 비즈니스 로직에 넘깁니다.
      */
-    @PostMapping("/original")
+    @PostMapping
     public ResponseEntity<SuccessResponse<RemittanceResponseDto>> createRemittance(
         @Valid @RequestBody RemittanceRequestDto request) {
 
@@ -61,7 +61,7 @@ public class RemittanceController {
         RemittanceResponseDto dto = RemittanceResponseDto.of(txId, Instant.now().toString());
         return ResponseEntity.status(201).body(SuccessResponse.onSuccess(201, dto));
     }
-    @PostMapping
+    @PostMapping("/test")
     public ResponseEntity<SuccessResponse<RemittanceResponseDto>> createRemittance2(
         @Valid @RequestBody RemittanceRequestDto request) {
 
