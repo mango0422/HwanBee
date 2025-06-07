@@ -105,9 +105,10 @@ pipeline {
                         }
                     }
 
-                    // 4. 모든 로직이 끝난 후, 최종적으로 리스트의 중복을 제거하고 env 변수에 할당
+                    // 4. 모든 로직이 끝난 후, 최종적으로 리스트의 중복을 제거하고 변수에 할당
                     def finalModules = modulesToBuild.unique()
-                    env.MODULES_TO_BUILD = finalModules.join(',')
+                    def joinedModules = finalModules.join(',')
+                    env.MODULES_TO_BUILD = joinedModules
 
                     echo "[DEBUG] 최종 빌드 대상 리스트: ${finalModules}"
 
@@ -118,7 +119,8 @@ pipeline {
                         error("No server modules to build.")
                     }
 
-                    echo "[Orchestrator] 최종 빌드 대상: ${env.MODULES_TO_BUILD}"
+                    // 6. 최종 로그 출력 (수정된 부분)
+                    echo "[Orchestrator] 최종 빌드 대상: ${joinedModules}"
                 }
             }
         }
