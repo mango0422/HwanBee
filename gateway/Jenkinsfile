@@ -67,9 +67,7 @@ pipeline {
         }
 
         stage('Build and Push Docker Image to ECR') {
-            when {
-                expression { params.BRANCH_NAME == 'main' }
-            }
+            
             steps {
                 script {
                     withAWS(credentials: 'AWS_ECR_CREDENTIALS', region: "${env.AWS_REGION}") {
@@ -94,9 +92,7 @@ pipeline {
         }
 
         stage('Update and Push Manifest') {
-            when {
-                expression { params.BRANCH_NAME == 'main' }
-            }
+            
             steps {
                 script {
                     // 1. 매니페스트 리포지토리 체크아웃
