@@ -144,7 +144,7 @@ pipeline {
             footer: "전체 빌드 파이프라인이 성공적으로 완료되었습니다.",
             link: env.BUILD_URL, result: currentBuild.currentResult,
             title: "전체 파이프라인 빌드 성공",
-            webhookUrl: "${env.DISCORD_WEBHOOK_URL}",
+            webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
         }
         failure {
             echo "[Orchestrator] 빌드 중 오류가 발생했습니다."
@@ -152,7 +152,7 @@ pipeline {
             footer: "전체 빌드 파이프라인 중 오류가 발생했습니다.",
             link: env.BUILD_URL, result: currentBuild.currentResult,
             title: "전체 파이프라인 빌드 실패",
-            webhookUrl: "${env.DISCORD_WEBHOOK_URL}",
+            webhookUrl: "${env.DISCORD_WEBHOOK_URL}"
         }
     }
 }
