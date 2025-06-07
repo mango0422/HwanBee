@@ -29,13 +29,7 @@ pipeline {
     stages {
         stage('Checkout Main Repository') {
             steps {
-                script {
-                    discordSend description: "메인 리포지토리 체크아웃 시작",
-                                footer: "${env.MODULE_NAME} 파이프라인이 메인 코드 리포지토리를 체크아웃합니다.",
-                                link: env.BUILD_URL,
-                                title: "[${env.MODULE_NAME}] 리포지토리 체크아웃",
-                                webhookURL: "${env.DISCORD_WEBHOOK_URL}"
-                }
+                
                 echo "[Orchestrator] GitHub 저장소에서 코드 체크아웃 중..."
                 checkout([
                     $class: 'GitSCM',
@@ -113,42 +107,19 @@ pipeline {
                         def rolloutFilePath = "base/services/${env.MODULE_NAME}/${env.MODULE_NAME}-deployment.yaml"
                         def newImageTag = "image: ${env.ECR_IMAGE_FULL_URI}:${env.BUILD_NUMBER}"
 
-                        if (!fileExists(rolloutFilePath)) {
-                            error("Rollout file not found at: ${rolloutFilePath} in manifest repository.")
-                        }
-
                         def fileContent = readFile(rolloutFilePath)
-                        def modifiedContent = fileContent.replaceAll(
-                            "(?m)^(\\s*image:\\s*)([^\\s#]+)(\\s*#.*)?\$",
-                            "\$1${newImageTag}\$3"
-                        )
+                        def modifiedContent = fileContent.replaceAll("image:.*", "${newImageTag}")
                         writeFile file: rolloutFilePath, text: modifiedContent
 
                         echo "Updated ${rolloutFilePath} with new image: ${newImageTag}"
 
-                        withCredentials([usernamePassword(
-                            credentialsId: "${env.GITHUB_CREDENTIALS_ID}",
-                            usernameVariable: 'GITHUB_USERNAME',
-                            passwordVariable: 'GITHUB_TOKEN'
-                        )]) {
-                            writeFile file: 'askpass.sh', text: '#!/bin/sh\necho "$GITHUB_TOKEN"\n'
-                            sh 'chmod +x askpass.sh'
-
+                        withCredentials([usernamePassword(credentialsId: 'githubToken', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_TOKEN')]) {
                             sh """
                             git config user.name 'mango0422'
                             git config user.email 'tom990422@gmail.com'
-                            
-                            # 올바른 브랜치에 있는지 확인합니다.
-                            # 만약 브랜치가 존재하지 않으면 생성하고 원격 브랜치를 트래킹합니다.
-                            # 이 명령은 현재 로컬 브랜치가 없거나 원격 브랜치와 동기화되지 않은 경우에도 작동합니다.
-                            git checkout ${params.BRANCH_NAME} || git checkout -b ${params.BRANCH_NAME} origin/${params.BRANCH_NAME} || git checkout -b ${params.BRANCH_NAME}
-                            
                             git add ${rolloutFilePath}
-                            # 변경 사항이 없는 경우 쉘 단계가 실패하는 것을 방지하기 위해 '|| true'를 사용합니다.
-                            # 'echo "No changes to commit."'은 이미 Jenkins 출력에서 처리되지만, 견고성을 위해 명령 자체가 스크립트 실패를 유발하지 않도록 하는 것이 좋습니다.
-                            git commit -m 'Update ${env.MODULE_NAME} image version to ${env.BUILD_NUMBER} [skip ci]' || true
-                            
-                            GIT_ASKPASS=./askpass.sh git push origin ${params.BRANCH_NAME}
+                            git commit -m 'Update ${env.MODULE_NAME} image version to ${env.BUILD_NUMBER}'
+                            git push ${GIT_MANIFEST_REPOSITORY_URL} main
                             """
                         }
                     }
