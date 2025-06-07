@@ -115,10 +115,13 @@ pipeline {
 
                         if (!fileExists(rolloutFilePath)) {
                             error("Rollout file not found at: ${rolloutFilePath} in manifest repository.")
-                        }
+                        }   
 
                         def fileContent = readFile(rolloutFilePath)
-                        def modifiedContent = fileContent.replaceAll("image:.*", "${newImageTag}")
+                        def modifiedContent = fileContent.replaceAll(
+                            "(?m)^(\\s*image:\\s*)([^\\s#]+)(\\s*#.*)?\$",
+                            "\$1${newImageTag}\$3"
+                        )
                         writeFile file: rolloutFilePath, text: modifiedContent
 
                         echo "Updated ${rolloutFilePath} with new image: ${newImageTag}"
