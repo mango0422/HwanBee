@@ -1,14 +1,19 @@
 package baas.remittance.controller;
 
 import baas.common.response.SuccessResponse;
+import baas.remittance.dto.request.RemittanceHistoryReqDto;
 import baas.remittance.dto.request.RemittanceRequestDto;
+import baas.remittance.dto.response.RemittanceHistoryResDto;
 import baas.remittance.dto.response.RemittanceResponseDto;
 import baas.remittance.global.exception.RemittanceException;
 import baas.remittance.service.DistributedIdGenerator;
+import baas.remittance.service.RemittanceQueryService;
 import baas.remittance.service.RemittanceTxService;
 import baas.remittance.service.command.RemittanceCommand;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,19 +22,28 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/remittance")
 @Validated
+@RequiredArgsConstructor
 public class RemittanceController {
 
     private final RemittanceTxService remittanceTxService;
     private final DistributedIdGenerator txIdGenerator;
+    private final RemittanceQueryService remittanceQueryService;
 
-    public RemittanceController(RemittanceTxService remittanceTxService, DistributedIdGenerator txIdGenerator) {
-        this.remittanceTxService = remittanceTxService;
-        this.txIdGenerator = txIdGenerator;
+
+    @PostMapping("/history")
+    public List<RemittanceHistoryResDto> getRemittanceHistory(
+        @RequestBody RemittanceHistoryReqDto request
+    ) {
+        return remittanceQueryService.getHistory(request);
     }
+
+
 
     /**
      * WebFlux 기반의 반응형(Rx) 컨트롤러입니다.
