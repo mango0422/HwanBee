@@ -8,10 +8,12 @@ import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import baas.grpc.account.deposit.DepositResponse;
 import baas.grpc.account.verification.StatusRequest;
 import baas.grpc.account.verification.StatusResponse;
 import baas.grpc.account.verification.TransferRequest;
 import baas.infra.core.EventPublisher;
+import baas.remittance.client.grpc.DepositGrpcClient;
 import baas.remittance.config.RemittanceProperties;
 import baas.remittance.entity.Currency;
 import baas.remittance.entity.RemittanceStatus;
@@ -19,9 +21,12 @@ import baas.remittance.entity.RemittanceTransaction;
 import baas.remittance.global.exception.RemittanceException;
 import baas.remittance.repository.RemittanceTransactionRepository;
 import baas.remittance.server.grpc.exception.ErrorMessages;
+import baas.remittance.service.RemittanceTxService;
 import baas.remittance.service.cache.RemittanceCache;
 import baas.remittance.service.command.RemittanceCommand;
 import baas.remittance.service.event.RemittanceEvent;
+import baas.remittance.service.orchestration.RemittanceStatusUpdater;
+import baas.remittance.service.orchestration.StepEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -38,6 +43,9 @@ public class VerificationTransferService {
 	private final RemittanceCache remittanceCache;
 	private final RemittanceProperties properties;
 	private final RemittanceTransactionRepository repo;           // JPA
+	private final DepositGrpcClient depositGrpc;
+	private final RemittanceTxService txService;
+	private final RemittanceStatusUpdater updater;
 
 	/**
 	 * 송금 검증 및 처리를 수행합니다.
@@ -105,7 +113,16 @@ public class VerificationTransferService {
 			saveRemittanceTransaction(cmd);
 
 			// 4. 이벤트 발행
-			publishRemittanceEvent(cmd);
+			//publishRemittanceEvent(cmd);
+
+			updater.advance(cmd.transactionId(), cmd.clientTransactionId(), StepEvent.DEPOSIT_REQUESTED);
+
+			txService.markDepositProcessing(cmd.transactionId());
+			DepositResponse dr = depositGrpc.deposit(cmd.transactionId(),cmd.toAccountNumber(), cmd.amount(), cmd.currency());
+
+			if (!dr.getSuccess()) throw new IllegalStateException("Deposit failed");
+			txService.markDeposited(cmd.transactionId());   // DEPOSITED 이벤트 발행
+
 
 			log.info("송금 실행 완료 - txId: {}", cmd.transactionId());
 
@@ -157,10 +174,12 @@ public class VerificationTransferService {
 	private void publishRemittanceEvent(RemittanceCommand cmd) {
 		RemittanceEvent event = new RemittanceEvent(
 			cmd.transactionId(),
+			cmd.clientTransactionId(),
 			RemittanceStatus.PENDING.name(),
 			cmd.fromAccountNumber(),
 			cmd.toAccountNumber(),
-			cmd.amount()
+			cmd.amount(),
+			cmd.currency()
 		);
 
 		eventPublisher.publish("remittance.status", event);
