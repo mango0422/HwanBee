@@ -92,12 +92,18 @@ pipeline {
         }
 
         stage('Update and Push Manifest') {
-
             steps {
                 script {
                     // 1. 매니페스트 리포지토리 체크아웃
-                    dir('manifests_repo') { // Checkout to a new directory to avoid conflicts with main repo
-                        git branch: "${params.BRANCH_NAME}", credentialsId: "${env.GITHUB_CREDENTIALS_ID}", url: "${env.GIT_MANIFEST_REPOSITORY_URL}"
+                    dir('manifests_repo') {
+                        checkout([
+                            $class: 'GitSCM',
+                            branches: [[name: "*/${params.BRANCH_NAME}"]],
+                            userRemoteConfigs: [[
+                                url: "${env.GIT_MANIFEST_REPOSITORY_URL}",
+                                credentialsId: "${env.GITHUB_CREDENTIALS_ID}"
+                            ]]
+                        ])
                     }
 
                     dir('manifests_repo') {
@@ -115,15 +121,20 @@ pipeline {
                         echo "Updated ${rolloutFilePath} with new image: ${newImageTag}"
 
                         // GitHub 저장소에 변경사항 커밋 및 푸시
-                        withCredentials([usernamePassword(credentialsId: "${env.GITHUB_CREDENTIALS_ID}", passwordVariable: 'GITHUB_TOKEN', usernameVariable: 'GITHUB_USERNAME')]) {
+                        withCredentials([usernamePassword(
+                            credentialsId: "${env.GITHUB_CREDENTIALS_ID}",
+                            usernameVariable: 'GITHUB_USERNAME',
+                            passwordVariable: 'GITHUB_TOKEN'
+                        )]) {
                             sh """
                             git config user.name 'mango0422'
                             git config user.email 'tom990422@gmail.com'
                             git add ${rolloutFilePath}
-                            git commit -m 'Update ${env.MODULE_NAME} image version to ${env.BUILD_NUMBER} [skip ci]'
-                            git push origin ${params.BRANCH_NAME}
+                            git commit -m 'Update ${env.MODULE_NAME} image version to ${env.BUILD_NUMBER} [skip ci]' || echo "No changes to commit."
+                            git push https://${GITHUB_USERNAME}:${GITHUB_TOKEN}@${env.GIT_MANIFEST_REPOSITORY_URL.replace('https://', '')} ${params.BRANCH_NAME}
                             """
                         }
+
                         echo "Pushed updated manifest to ${env.GIT_MANIFEST_REPOSITORY_URL}/${params.BRANCH_NAME}"
                     }
                 }
