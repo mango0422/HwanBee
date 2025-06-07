@@ -41,8 +41,8 @@ pipeline {
                     $class: 'GitSCM',
                     branches: [[name: "*/${params.BRANCH_NAME}"]], // Use the BRANCH_NAME parameter
                     userRemoteConfigs: [[
-                        url: "${env.GITHUB_REPOSITORY_URL}",
-                        credentialsId: "${env.GITHUB_CREDENTIALS_ID}"
+                        url: "${GITHUB_REPOSITORY_URL}",
+                        credentialsId: "${GITHUB_CREDENTIALS_ID}"
                     ]]
                 ])
             }
