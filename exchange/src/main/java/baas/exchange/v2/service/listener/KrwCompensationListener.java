@@ -33,8 +33,6 @@ public class KrwCompensationListener {
 
             compensatableEventPublisher.publish(
                     ExchangeTopics.COMPENSATED,
-                    e.getSagaId(),
-                    EventType.FCY_CREDIT_FAILED.name(),
                     e
             );
         }

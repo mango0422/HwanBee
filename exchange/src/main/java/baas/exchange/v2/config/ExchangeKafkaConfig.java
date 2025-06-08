@@ -89,7 +89,7 @@ public class ExchangeKafkaConfig {
             factory.setConcurrency(props.getConsumerConcurrency());
         }
 
-        // ── DefaultErrorHandler(DLT / 비-DLT 재시도) 적용 ──
+
         DefaultConsumerErrorHandler defaultHandler =
                 (DefaultConsumerErrorHandler) handlerProvider.getIfAvailable(DefaultConsumerErrorHandler::new);
 
