@@ -85,48 +85,36 @@ pipeline {
             }
         }
 
-        stage('Checkout Manifest Repository') {
+        stage('Checkout_to_github_manifest') {
             steps {
-                dir('manifests_repo') {
-                    checkout([
-                        $class: 'GitSCM',
-                        branches: [[name: "${params.BRANCH_NAME}"]],
-                        userRemoteConfigs: [[
-                            url: "${env.GIT_MANIFEST_REPOSITORY_URL}",
-                            credentialsId: "${env.GITHUB_CREDENTIALS_ID}"
-                        ]]
-                    ])
-                }
+                git branch: "${params.BRANCH_NAME}", credentialsId: 'githubToken', url: "${env.GIT_MANIFEST_REPOSITORY_URL}"
             }
         }
 
         stage('Update rollout.yaml and Push') {
             steps {
-                dir('manifests_repo') {
-                    script {
-                        def rolloutFilePath = "base/services/${env.MODULE_NAME}/${env.MODULE_NAME}-deployment.yaml"
-                        def newImageTag = "image: ${env.ECR_IMAGE_FULL_URI}:${env.BUILD_NUMBER}"
+                script {
+                    def rolloutFilePath = "base/services/${env.MODULE_NAME}/${env.MODULE_NAME}-deployment.yaml"
+                    def newImageTag = "image: ${env.ECR_IMAGE_FULL_URI}:${env.BUILD_NUMBER}"
 
-
-                        def fileContent = readFile(rolloutFilePath)
-                        def modifiedContent = fileContent.readLines().collect { line ->
-                            if (line.trim().startsWith("image:")) {
-                                return "        ${newImageTag}" // yaml indent 유지
-                            } else {
-                                return line
-                            }
-                        }.join("\n")
-                        writeFile file: rolloutFilePath, text: modifiedContent
-
-                        withCredentials([usernamePassword(credentialsId: 'githubToken', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_TOKEN')]) {
-                            sh """
-                            git config user.name 'mango0422'
-                            git config user.email 'tom990422@gmail.com'
-                            git add ${rolloutFilePath}
-                            git commit -m 'Update ${env.MODULE_NAME} image version to ${env.BUILD_NUMBER}'
-                            git push https://${GITHUB_USERNAME}:${GITHUB_TOKEN}@github.com/HBBHBank/kube-manifest.git ${params.BRANCH_NAME}
-                            """
+                    def fileContent = readFile(rolloutFilePath)
+                    def modifiedContent = fileContent.readLines().collect { line ->
+                        if (line.trim().startsWith("image:")) {
+                            return "        ${newImageTag}"
+                        } else {
+                            return line
                         }
+                    }.join("\n")
+                    writeFile file: rolloutFilePath, text: modifiedContent
+
+                    withCredentials([usernamePassword(credentialsId: 'githubToken', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_TOKEN')]) {
+                        sh """
+                        git config user.name 'mango0422'
+                        git config user.email 'tom990422@gmail.com'
+                        git add ${rolloutFilePath}
+                        git commit -m 'Update ${env.MODULE_NAME} image version to ${env.BUILD_NUMBER}' || echo '[INFO] Nothing to commit'
+                        git push https://${GITHUB_USERNAME}:${GITHUB_TOKEN}@github.com/HBBHBank/kube-manifest.git ${params.BRANCH_NAME}
+                        """
                     }
                 }
             }
