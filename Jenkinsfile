@@ -7,7 +7,7 @@ pipeline {
 
     environment {
         // 모듈 목록 정의
-        SERVER_MODULES        = 'customer,exchange,account,gateway,remittance,deposit,withdrawal,oauth,authorizationserver,member'
+        SERVER_MODULES        = 'customer,exchange,account,gateway,remittance,deposit,withdrawal,oauth,authorizationserver'
         LIB_MODULES           = 'infra,common,account-domain,proto-interface'
         ALL_SERVERS           = "${SERVER_MODULES}"
         
