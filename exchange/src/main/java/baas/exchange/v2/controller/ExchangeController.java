@@ -21,8 +21,12 @@ public class ExchangeController {
     private final ExchangeOrchestrationService exchangeOrchestrationService;
 
     @PostMapping("/currency_exchange")
-    public ResponseEntity<SuccessResponse<ExchangeResDto>> exchange(@RequestBody ExchangeReqDto exchangeReqDto) {
+    public ResponseEntity<ExchangeResDto> exchange(@RequestBody ExchangeReqDto exchangeReqDto) {
         exchangeOrchestrationService.startKrwToFcySaga(exchangeReqDto);
-        return ResponseEntity.ok(SuccessResponse.onSuccess(200));
+
+        return ResponseEntity.ok(new ExchangeResDto(exchangeReqDto.krwAccount(),exchangeReqDto.fcyAccount()));
     }
+
+    // TODO : 환전 내역 조회
+
 }

@@ -20,7 +20,7 @@ public class KrwAccountService {
     public void credit(String accountId, BigDecimal amount) {
         KrwAccount krwAccount = krwAccountRepository.findByAccountNumber(accountId)
                 .orElseThrow(() -> new ExchangeErrorException(ExchangeErrorCode.ACCOUNT_NOT_FOUND));
-        krwAccount.credit(krwAccount.getBalance().add(amount));
+        krwAccount.credit(amount);
         krwAccountRepository.save(krwAccount);
     }
 
@@ -31,7 +31,9 @@ public class KrwAccountService {
         if (krwAccount.getBalance().compareTo(amount) < 0) {
             throw new ExchangeErrorException(ExchangeErrorCode.ACCOUNT_NOT_MINUS);
         }
-        krwAccount.debit(krwAccount.getBalance().subtract(amount));
+
+
+        krwAccount.debit(amount);
         krwAccountRepository.save(krwAccount);
 
     }

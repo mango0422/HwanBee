@@ -1,93 +1,76 @@
 package baas.exchange.v2.service.listener;
 
+import baas.exchange.v2.config.ExchangeTopics;
 import baas.exchange.v2.domain.EventType;
 import baas.exchange.v2.dto.ExchangeEvent;
 import baas.exchange.v2.service.FcyAccountService;
 import baas.infra.core.EventPublisher;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
-
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class FcyCreditListener {
 
     private static final int MAX_RETRY_COUNT = 3;
-
     private final FcyAccountService fcyAccountService;
     private final EventPublisher<ExchangeEvent> eventPublisher;
 
-    @KafkaListener(topics = "exchange-events")
-    public void onEvent(ExchangeEvent e){
-        if (e.type() == EventType.KRW_DEBITED) {
-            handleFcyCredit(e);
-        } else if (e.type() == EventType.FCY_CREDIT_FAILED) {
-            retryFcyCredit(e);
+    @KafkaListener(
+            topics           = ExchangeTopics.DEBITED,
+            groupId          = "exchange-fcy-credit-group",
+            containerFactory = "kafkaJsonListenerContainerFactory"
+    )
+    public void onEvent(ExchangeEvent e) {
+        log.info("[FcyCreditListener] received {}", e);
+        if (e.getType() != EventType.KRW_DEBITED) return;
 
-
-        }
-
-
-    }
-
-    private void handleFcyCredit(ExchangeEvent e){
-        String sagaId = e.sagaId();
-        String krwAccount = e.krwAccount();
-        String fcyAccount = e.fcyAccount();
-        BigDecimal krwAmount = e.amount();
-        BigDecimal fxRate = e.amount();
-        int retryCount = 0;
+        BigDecimal fcyAmt =
+                e.getAmount().divide(e.getFxRate(), 8, RoundingMode.HALF_UP);
 
         try {
-            BigDecimal fcyAmount = krwAmount.divide(fxRate, 8, RoundingMode.HALF_UP);
-
-            fcyAccountService.credit(fcyAccount, fcyAmount);
-
-            ExchangeEvent successEvent = new ExchangeEvent(
-                    sagaId,
+            fcyAccountService.credit(e.getFcyAccount(), fcyAmt);
+            ExchangeEvent credEvt = new ExchangeEvent(
+                    e.getSagaId(),
                     EventType.FCY_CREDITED,
-                    krwAccount,
-                    fcyAccount,
-                    fcyAmount,
+                    e.getKrwAccount(),
+                    e.getFcyAccount(),
+                    fcyAmt,
                     0,
-                    fxRate
+                    e.getFxRate()
             );
-
-            eventPublisher.publish("exchange-events", successEvent);
+            eventPublisher.publish(ExchangeTopics.CREDITED, credEvt);
 
         } catch (Exception ex) {
-            if (retryCount < MAX_RETRY_COUNT) {
-                ExchangeEvent retryEvent = new ExchangeEvent(
-                        sagaId,
+            if (e.getRetryCount() < MAX_RETRY_COUNT) {
+                ExchangeEvent retryEvt = new ExchangeEvent(
+                        e.getSagaId(),
                         EventType.FCY_CREDIT_FAILED,
-                        krwAccount,
-                        fcyAccount,
-                        krwAmount,
-                        retryCount + 1,
-                        fxRate
+                        e.getKrwAccount(),
+                        e.getFcyAccount(),
+                        e.getAmount(),
+                        e.getRetryCount() + 1,
+                        e.getFxRate()
                 );
-                eventPublisher.publish("exchange-events-delayed", retryEvent);
+                eventPublisher.publish(ExchangeTopics.RETRY, retryEvt);
             } else {
-                ExchangeEvent permanentFailureEvent = new ExchangeEvent(
-                        sagaId,
+                ExchangeEvent failEvt = new ExchangeEvent(
+                        e.getSagaId(),
                         EventType.FCY_CREDIT_FAILED_PERMANENT,
-                        krwAccount,
-                        fcyAccount,
-                        krwAmount,
-                        retryCount,
-                        fxRate
+                        e.getKrwAccount(),
+                        e.getFcyAccount(),
+                        e.getAmount(),
+                        e.getRetryCount(),
+                        e.getFxRate()
                 );
-                eventPublisher.publish("exchange-events", permanentFailureEvent);
+                eventPublisher.publish(ExchangeTopics.FAILED, failEvt);
             }
         }
-    }
-
-    private void retryFcyCredit(ExchangeEvent e){
-        handleFcyCredit(e);
     }
 }

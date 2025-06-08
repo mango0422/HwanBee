@@ -1,6 +1,6 @@
 package baas.exchange.v2.service.batch;
 
-
+import baas.exchange.v2.config.ExchangeTopics;
 import baas.exchange.v2.domain.EventType;
 import baas.exchange.v2.domain.ExchangeType;
 import baas.exchange.v2.dto.ExchangeEvent;
@@ -14,15 +14,23 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CompensationBatchJob {
 
-    private final ExchangeRequestSnapshotRepository exchangeRequestSnapshotRepository;
+    private final ExchangeRequestSnapshotRepository snapshotRepo;
     private final EventPublisher<ExchangeEvent> eventPublisher;
 
-    @Scheduled(fixedDelay = 600000)
+    @Scheduled(fixedDelay = 600_000)
     public void retryFailed() {
-        exchangeRequestSnapshotRepository.findByStatus(ExchangeType.PENDING).forEach(req -> {
-            eventPublisher.publish("exchange-events", new ExchangeEvent(
-                    req.getExchangeId(), EventType.KRW_DEBITED, req.getKrwAccount(), req.getFcyAccount(), req.getKrwAmount(),0,req.getFxRate()
-            ));
-        });
+        snapshotRepo.findByStatus(ExchangeType.PENDING)
+                .forEach(req -> {
+                    ExchangeEvent retryEvent = new ExchangeEvent(
+                            req.getExchangeId(),
+                            EventType.KRW_DEBITED,
+                            req.getKrwAccount(),
+                            req.getFcyAccount(),
+                            req.getKrwAmount(),
+                            0,
+                            req.getFxRate()
+                    );
+                    eventPublisher.publish(ExchangeTopics.RETRY, retryEvent);
+                });
     }
 }

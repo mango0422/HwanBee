@@ -21,7 +21,8 @@ public class FcyAccountService {
         FcyAccount fcyAccount = fcyAccountRepository.findByAccountNumber(accountId)
                 .orElseThrow(() -> new ExchangeErrorException(ExchangeErrorCode.ACCOUNT_NOT_FOUND));
 
-        fcyAccount.credit(fcyAccount.getBalance().add(amount));
+
+        fcyAccount.credit(amount);
         fcyAccountRepository.save(fcyAccount);
     }
 }

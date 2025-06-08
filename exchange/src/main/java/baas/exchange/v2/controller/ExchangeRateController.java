@@ -23,16 +23,14 @@ public class ExchangeRateController {
     private final ExchangeRateService exchangeRateService;
 
     @GetMapping("/rate")
-    public ResponseEntity<SuccessResponse<ExchangeRateResDto>> getLatestExchangeRate(@RequestParam(name = "currency", defaultValue = "USD") CurrencyCode currency) {
+    public ResponseEntity<ExchangeRateResDto> getLatestExchangeRate(@RequestParam(name = "currency", defaultValue = "USD") CurrencyCode currency) {
         ExchangeRateResDto dto = exchangeRateService.fetchLatest(currency);
-        SuccessResponse<ExchangeRateResDto> response = SuccessResponse.onSuccess(200, dto);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(dto);
     }
 
     @GetMapping("/rates")
-    public ResponseEntity<SuccessResponse<List<ExchangeRateItemDto>>> getAllExchangeRates() {
+    public ResponseEntity<List<ExchangeRateItemDto>> getAllExchangeRates() {
         List<ExchangeRateItemDto> list = exchangeRateService.fetchAll();
-        SuccessResponse<List<ExchangeRateItemDto>> response = SuccessResponse.onSuccess(200, list);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(list);
     }
 }
