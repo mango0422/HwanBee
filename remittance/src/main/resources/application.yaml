@@ -57,14 +57,12 @@ spring:
     redis:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
-      password: ${SPRING_DATA_REDIS_PASSWORD}
 
 infra:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     transactional-timeout: 10000s
     producer-client-id-prefix: remittance
-
 
 armeria:
   ports:
