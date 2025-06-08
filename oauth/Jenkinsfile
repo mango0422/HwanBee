@@ -87,7 +87,7 @@ pipeline {
 
         stage('Checkout_to_github_manifest') {
             steps {
-                git branch: "${params.BRANCH_NAME}", credentialsId: 'githubToken', url: "${env.GIT_MANIFEST_REPOSITORY_URL}"
+                git branch: "${params.BRANCH_NAME}", credentialsId: "${env.GITHUB_CREDENTIALS_ID}", url: "${env.GIT_MANIFEST_REPOSITORY_URL}"
             }
         }
 
@@ -107,7 +107,7 @@ pipeline {
                     }.join("\n")
                     writeFile file: rolloutFilePath, text: modifiedContent
 
-                    withCredentials([usernamePassword(credentialsId: 'githubToken', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_TOKEN')]) {
+                    withCredentials([usernamePassword(credentialsId: "${env.GITHUB_CREDENTIALS_ID}", usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_TOKEN')]) {
                         sh """
                         git config user.name 'mango0422'
                         git config user.email 'tom990422@gmail.com'
