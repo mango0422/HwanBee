@@ -85,7 +85,7 @@ baas:
     default-min-balance: 0
     default-interest-rate: 1.2
     max-products-per-user: 10
-  deposit:
+  withdrawal:
     database:
       jdbc-url: jdbc:mysql://${DEPOSIT_DB_HOST}:${DEPOSIT_DB_PORT}/${DEPOSIT_DB_DATABASE}?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
       username: ${DEPOSIT_DB_USERNAME}

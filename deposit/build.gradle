@@ -16,6 +16,8 @@ dependencies {
     implementation "com.linecorp.armeria:armeria-spring-boot3-starter:${armeriaVersion}"
     implementation "com.linecorp.armeria:armeria-grpc:${armeriaVersion}"
     implementation "com.linecorp.armeria:armeria-logback:${armeriaVersion}" // optional
+    implementation 'io.micrometer:micrometer-core:1.15.0'
+    implementation 'io.micrometer:micrometer-registry-prometheus:1.15.0'
 
 
     // Prometheus Java Client

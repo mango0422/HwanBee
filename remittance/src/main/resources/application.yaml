@@ -67,13 +67,14 @@ infra:
 armeria:
   ports:
     - port: ${ARMERIA_PORT:9098}
-      protocol: http
+      protocols: http
   graceful-shutdown-quiet-period-millis: 2000
   graceful-shutdown-timeout-millis: 10000
   metrics:
     enable-prometheus: true
     prometheus-metric-collector-registry: promRegistry
     metrics-path: /internal/metrics
+  enable-metrics: true
 
 remittance:
   idempotency-ttl: 10m

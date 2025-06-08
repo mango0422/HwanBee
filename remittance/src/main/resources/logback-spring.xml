@@ -3,11 +3,11 @@
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
     <include resource="org/springframework/boot/logging/logback/base.xml"/>
 
-    <property name="LOG_PATH" value="./log/remittance" />
+<!--    <property name="LOG_PATH" value="./log/remittance" />-->
 
     <!-- 파일 로그: JSON 포맷 -->
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>${LOG_PATH}/app.json.log</file>
+        <file>app.json.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
             <fileNamePattern>${LOG_PATH}/app.%d{yyyy-MM-dd,Asia/Seoul}.json.log</fileNamePattern>
             <maxHistory>7</maxHistory>
