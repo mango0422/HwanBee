@@ -98,7 +98,7 @@ pipeline {
                     def fileContent = readFile(rolloutFilePath)
                     def modifiedContent = fileContent.readLines().collect { line ->
                         if (line.trim().startsWith("image:")) {
-                            return "        ${newImageTag}"
+                            return "          ${newImageTag}"
                         } else {
                             return line
                         }
