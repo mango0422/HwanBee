@@ -107,9 +107,6 @@ pipeline {
                         def rolloutFilePath = "base/services/${env.MODULE_NAME}/${env.MODULE_NAME}-deployment.yaml"
                         def newImageTag = "image: ${env.ECR_IMAGE_FULL_URI}:${env.BUILD_NUMBER}"
 
-                        // 디버깅용 로그
-                        sh "echo 현재 디렉토리: $(pwd)"
-                        sh "ls -l ${rolloutFilePath}"
 
                         def fileContent = readFile(rolloutFilePath)
                         def modifiedContent = fileContent.readLines().collect { line ->
@@ -134,7 +131,6 @@ pipeline {
                 }
             }
         }
-
     }
 
     post {
