@@ -4,9 +4,7 @@
 pipeline {
     agent any
 
-    parameters {
-        string(name: 'BRANCH_NAME', defaultValue: 'main', description: '오케스트레이터로부터 전달받은 빌드할 브랜치 이름')
-    }
+    
 
     environment {
         MODULE_NAME                   = 'exchange'
@@ -87,7 +85,7 @@ pipeline {
 
         stage('Checkout_to_github_manifest') {
             steps {
-                git branch: "${params.BRANCH_NAME}", credentialsId: "${env.GITHUB_CREDENTIALS_ID}", url: "${env.GIT_MANIFEST_REPOSITORY_URL}"
+                git branch: "main", credentialsId: "${env.GITHUB_CREDENTIALS_ID}", url: "${env.GIT_MANIFEST_REPOSITORY_URL}"
             }
         }
 

@@ -1,10 +1,5 @@
 pipeline {
     agent any
-
-    parameters {
-        booleanParam(name: 'FORCE_FULL_BUILD', defaultValue: false, description: '체크하면 변경 사항과 관계없이 모든 모듈을 빌드합니다.')
-    }
-
     environment {
         // 모듈 목록 정의
         SERVER_MODULES        = 'customer,exchange,account,gateway,remittance,deposit,withdrawal,oauth,authorizationserver'
