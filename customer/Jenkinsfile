@@ -107,11 +107,19 @@ pipeline {
                         def rolloutFilePath = "base/services/${env.MODULE_NAME}/${env.MODULE_NAME}-deployment.yaml"
                         def newImageTag = "image: ${env.ECR_IMAGE_FULL_URI}:${env.BUILD_NUMBER}"
 
-                        def fileContent = readFile(rolloutFilePath)
-                        def modifiedContent = fileContent.replaceAll("image:.*", "${newImageTag}")
-                        writeFile file: rolloutFilePath, text: modifiedContent
+                        // 디버깅용 로그
+                        sh "echo 현재 디렉토리: $(pwd)"
+                        sh "ls -l ${rolloutFilePath}"
 
-                        echo "Updated ${rolloutFilePath} with new image: ${newImageTag}"
+                        def fileContent = readFile(rolloutFilePath)
+                        def modifiedContent = fileContent.readLines().collect { line ->
+                            if (line.trim().startsWith("image:")) {
+                                return "        ${newImageTag}" // yaml indent 유지
+                            } else {
+                                return line
+                            }
+                        }.join("\n")
+                        writeFile file: rolloutFilePath, text: modifiedContent
 
                         withCredentials([usernamePassword(credentialsId: 'githubToken', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_TOKEN')]) {
                             sh """
@@ -119,7 +127,7 @@ pipeline {
                             git config user.email 'tom990422@gmail.com'
                             git add ${rolloutFilePath}
                             git commit -m 'Update ${env.MODULE_NAME} image version to ${env.BUILD_NUMBER}'
-                            git push ${GIT_MANIFEST_REPOSITORY_URL} main
+                            git push https://${GITHUB_USERNAME}:${GITHUB_TOKEN}@github.com/HBBHBank/kube-manifest.git ${params.BRANCH_NAME}
                             """
                         }
                     }

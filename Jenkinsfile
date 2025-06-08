@@ -123,40 +123,40 @@ pipeline {
         }
 
         stage('Trigger Server-Module Pipelines') {
-            steps {
-                script {
-                    def modules = (env.MODULES_TO_BUILD ?: '').split(',').findAll { it?.trim() }
-                    echo "[Orchestrator] 하위 Job 병렬 호출 시작 → 대상 모듈: ${modules}"
+                steps {
+                    script {
+                        def modules = (env.MODULES_TO_BUILD ?: '').split(',').findAll { it?.trim() }
+                        echo "[Orchestrator] 하위 Job 병렬 호출 시작 → 대상 모듈: ${modules}"
 
-                    if (modules.isEmpty()) {
-                        echo "[Orchestrator] 실행할 모듈이 없습니다. 스킵합니다."
-                        return
-                    }
+                        if (modules.isEmpty()) {
+                            echo "[Orchestrator] 실행할 모듈이 없습니다. 스킵합니다."
+                            return
+                        }
 
-                    def parallelJobs = modules.collectEntries { modName ->
-                        def jobName = "${modName}-pipeline"
-                        echo "[Orchestrator] 병렬 호출 준비: ${jobName}"
+                        def parallelJobs = modules.collectEntries { modName ->
+                            def jobName = "${modName}-pipeline"
+                            echo "[Orchestrator] 병렬 호출 준비: ${jobName}"
 
-                        ["${modName}" : {
-                            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                                build job: jobName,
-                                    parameters: [string(name: 'BRANCH_NAME', value: env.BRANCH_NAME)],
-                                    wait: true
-                            }
-                        }]
-                    }
+                            ["${modName}" : {
+                                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                    build job: jobName,
+                                        parameters: [string(name: 'BRANCH_NAME', value: env.BRANCH_NAME)],
+                                        wait: true
+                                }
+                            }]
+                        }
 
-                    // 병렬 청크 분할 및 실행
-                    def maxParallel = 3
-                    def chunkList = parallelJobs.entrySet().toList().collate(maxParallel)
+                        // 병렬 청크 분할 및 실행
+                        def maxParallel = 3
+                        def chunkList = parallelJobs.entrySet().toList().collate(maxParallel)
 
-                    chunkList.eachWithIndex { entryList, idx ->
-                        echo "[Orchestrator] 병렬 빌드 그룹 ${idx + 1} 실행 중 (최대 ${maxParallel}개)"
-                        def chunkMap = entryList.collectEntries { [it.key, it.value] }
-                        parallel chunkMap
+                        chunkList.eachWithIndex { entryList, idx ->
+                            echo "[Orchestrator] 병렬 빌드 그룹 ${idx + 1} 실행 중 (최대 ${maxParallel}개)"
+                            def chunkMap = entryList.collectEntries { [it.key, it.value] }
+                            parallel chunkMap
+                        }
                     }
                 }
-            }
         }
 
 
