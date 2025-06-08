@@ -37,10 +37,6 @@ spring:
           uri: ${EXCHANGE_SERVICE_URL:http://localhost:8084}
           predicates:
             - Path=/api/exchanges/**
-        - id: oauth-service
-          uri: ${OAUTH_SERVICE_URL:http://localhost:8081}
-          predicates:
-            - Path=/oauth2/**, /api/user/**
         - id: account-service
           uri: ${ACCOUNT_SERVICE_URL:http://localhost:8085}
           predicates:
@@ -48,7 +44,8 @@ spring:
         - id: oauthorization-service
           uri: ${AUTHORIZATION_SERVICE_URL:http://localhost:8086}
           predicates:
-            - Path=/oauth2/consent, /auth/login
+            - Path=/oauth2/**
+            - Path=/auth/login
   security:
     oauth2:
       resourceserver:
