@@ -4,14 +4,14 @@ spring:
   cloud:
     gateway:
       default-filters:
-#        - name: RequestRateLimiter
-#          args:
-#            key-resolver: "#{@ipKeyResolver}"
-#            redis-rate-limiter.replenishRate: 10
-#            redis-rate-limiter.burstCapacity: 20
-#        - name: RemoveRequestHeader
-#          args:
-#            name: Authorization
+        #        - name: RequestRateLimiter
+        #          args:
+        #            key-resolver: "#{@ipKeyResolver}"
+        #            redis-rate-limiter.replenishRate: 10
+        #            redis-rate-limiter.burstCapacity: 20
+        #        - name: RemoveRequestHeader
+        #          args:
+        #            name: Authorization
         - name: RemoveRequestHeader
           args:
             name: X-USER-ID
@@ -26,29 +26,48 @@ spring:
             name: X-USER-ROLE
       routes:
         - id: customer-service
-          uri: http://localhost:8081
+          uri: ${CUSTOMER_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/api/customers/**
+        - id: remittance-service
+          uri: ${REMITTANCE_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/remittances/**
+        - id: exchange-service
+          uri: ${EXCHANGE_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/exchanges/**
+        - id: oauth-service
+          uri: ${OAUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/oauth2/**, /api/user/**
+        - id: account-service
+          uri: ${ACCOUNT_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/accounts/**
+        - id: oauthorization-service
+          uri: ${AUTHORIZATION_SERVICE_URL:http://localhost:8086}
+          predicates:
+            - Path=/oauth2/consent, /auth/login
   security:
     oauth2:
       resourceserver:
         jwt:
           jwk-set-uri: http://localhost:8081/.well-known/jwks.json
 
-
-#  data:
-#    redis:
-#      username: default
-#      password: ${REDIS_CLUSTER_PASSWORD}
-#      cluster:
-#        nodes:
-#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_1}
-#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_2}
-#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_3}
-#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_4}
-#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_5}
-#          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_6}
-#        max-redirects: 3
+  #  data:
+  #    redis:
+  #      username: default
+  #      password: ${REDIS_CLUSTER_PASSWORD}
+  #      cluster:
+  #        nodes:
+  #          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_1}
+  #          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_2}
+  #          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_3}
+  #          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_4}
+  #          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_5}
+  #          - ${REDIS_CLUSTER_IP}:${REDIS_CLUSTER_PORT_6}
+  #        max-redirects: 3
   config:
     import: optional:file:.env[.properties]
 
@@ -70,4 +89,3 @@ logging:
     org.springframework.security: DEBUG
     org.springframework.cloud.gateway: DEBUG
     reactor.netty: DEBUG
-
