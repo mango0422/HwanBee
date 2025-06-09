@@ -3,10 +3,12 @@ package baas.authorizationserver.config;
 import baas.authorizationserver.adapter.RegisteredClientMapper;
 import baas.authorizationserver.repository.RegisteredClientEntityRepository;
 import baas.member.domain.Member;
+import baas.member.repository.MemberRepository;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,10 +33,13 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
+@RequiredArgsConstructor
 @Configuration
 public class AuthorizationServerConfig {
     @Value("${baas.auth.issuer-uri}")
     private String jwkSetUri;
+
+    private final MemberRepository memberRepository;
 
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -110,15 +115,15 @@ public class AuthorizationServerConfig {
     @Bean
     public OAuth2TokenCustomizer<JwtEncodingContext> jwtCustomizer() {
         return context -> {
-            // 액세스 토큰에만 userId 추가
+            // 오직 액세스 토큰에만 적용
             if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
-                Authentication auth = context.getPrincipal();
-                Object principal = auth.getPrincipal();
+                // sub 클레임에 들어간 이메일
+                String email = context.getPrincipal().getName();
 
-                if (principal instanceof Member) {
-                    Long userId = ((Member) principal).getId();
-                    context.getClaims().claim("userId", userId);
-                }
+                // 이메일로 회원 조회 → userId 꺼내 추가
+                memberRepository.findByEmail(email)
+                        .map(member -> member.getId())
+                        .ifPresent(id -> context.getClaims().claim("userId", id));
             }
         };
     }
