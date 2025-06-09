@@ -53,7 +53,7 @@ public class GatewaySecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(ex -> ex
                         .pathMatchers("/api/customers/v1/login", "/api/customers/v1/join",
-                                "/api/customers/v1/refresh").permitAll()
+                                "/api/customers/v1/refresh","/api/exchange/v1/rate","/api/exchange/v1/rates").permitAll()
                         .anyExchange().authenticated())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(authEntryPoint)
