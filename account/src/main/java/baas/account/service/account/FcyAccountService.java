@@ -2,6 +2,8 @@ package baas.account.service.account;
 
 import static baas.accountdomain.entity.common.CurrencyCode.*;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -93,5 +95,19 @@ public class FcyAccountService {
 	public FcyAccount getByAccountNumberAndCurrencyCode(String accountNumber, String currencyCode) {
 		return fcyAccountRepository.findByAccountNumberAndCurrencyCode(accountNumber, fromCode(currencyCode))
 			.orElseThrow(AccountNotFoundException::new);
+	}
+
+	/**
+	 * 사용자 ID로 외화 계좌 목록 조회
+	 * @param userId 사용자 ID
+	 * @return 외화 계좌 목록
+	 */
+	public List<FcyAccount> getByUserId(Long userId) {
+		List<FcyAccount> fcyAccounts = fcyAccountRepository.findByUserId(userId);
+		if (fcyAccounts.isEmpty()) {
+			log.warn("사용자 ID {}에 해당하는 외화 계좌가 없습니다.", userId);
+			throw new AccountNotFoundException();
+		}
+		return fcyAccounts;
 	}
 }

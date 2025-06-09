@@ -1,5 +1,7 @@
 package baas.account.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -60,6 +62,23 @@ public class AccountController {
 
 		AccountDetailResDto accountResDto = accountQueryFacade.getAccount(convertedUserId, request);
 		SuccessResponse<AccountDetailResDto> response = SuccessResponse.onSuccess(HttpStatus.OK.value(), accountResDto);
+
+		return ResponseEntity.ok(response);
+	}
+
+	@GetMapping("/list")
+	@Operation(summary = "계좌 목록 조회", description = "계좌 번호를 입력받아 해당 계좌의 목록 정보를 반환합니다.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "계좌 조회 성공"),
+		@ApiResponse(responseCode = "400", description = "잘못된 요청"),
+		@ApiResponse(responseCode = "500", description = "서버 오류")
+	})
+	public ResponseEntity<SuccessResponse<List<AccountDetailResDto>>> getAccount(
+		@RequestHeader("X-USER-ID") String userId) {
+		Long convertedUserId = UserIdConverter.convert(userId);
+
+		List<AccountDetailResDto> accountList = accountQueryFacade.getAccountList(convertedUserId);
+		SuccessResponse<List<AccountDetailResDto>> response = SuccessResponse.onSuccess(HttpStatus.OK.value(), accountList);
 
 		return ResponseEntity.ok(response);
 	}
