@@ -12,7 +12,7 @@ spring:
 
 
 jwt:
-  key-id: rsa-key-hwoauth
+  key-id: ${KEY_ID}
   private-key-path: ${PRIVATE_KEY_PATH}
   public-key-path: ${PUBLIC_KEY_PATH}
 

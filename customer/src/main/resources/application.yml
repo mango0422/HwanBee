@@ -24,7 +24,7 @@ server:
   port: 8081
 
 jwt:
-  key-id: rsa-key-1
+  key-id: ${KEY_ID}
   private-key-path: ${PRIVATE_KEY_PATH}
   public-key-path: ${PUBLIC_KEY_PATH}
   redirect-uri: ${JWT_REDIRECT_URI}
