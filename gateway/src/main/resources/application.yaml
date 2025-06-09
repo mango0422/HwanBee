@@ -12,12 +12,12 @@ spring:
         #        - name: RemoveRequestHeader
         #          args:
         #            name: Authorization
-        - name: RemoveRequestHeader
-          args:
-            name: X-USER-ID
-        - name: RemoveRequestHeader
-          args:
-            name: X-USER-ROLE
+#        - name: RemoveRequestHeader
+#          args:
+#            name: X-USER-ID
+#        - name: RemoveRequestHeader
+#          args:
+#            name: X-USER-ROLE
         - name: RemoveResponseHeader
           args:
             name: X-USER-ID
@@ -59,7 +59,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${JWK_SET_URI}
+          jwk-set-uri: ${JWK_SET_URI}
 
   #  data:
   #    redis:
