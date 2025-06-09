@@ -34,6 +34,7 @@ public class AuthorizationServerConfig {
         // 1) 인스턴스 생성
         OAuth2AuthorizationServerConfigurer authzConfigurer =
                 new OAuth2AuthorizationServerConfigurer();
+        authzConfigurer.oidc(Customizer.withDefaults());
 
         authzConfigurer
                 .authorizationEndpoint(authorizationEndpoint ->
@@ -47,6 +48,7 @@ public class AuthorizationServerConfig {
         http
                 .securityMatcher(endpoints)
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/.well-known/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .csrf(csrf -> csrf
