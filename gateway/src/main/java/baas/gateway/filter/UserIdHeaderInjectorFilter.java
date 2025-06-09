@@ -19,7 +19,8 @@ public class UserIdHeaderInjectorFilter implements GlobalFilter, Ordered {
                 .map(SecurityContext::getAuthentication)
                 .cast(JwtAuthenticationToken.class)
                 .flatMap(jwtAuth -> {
-                    String userId = jwtAuth.getToken().getSubject();
+                    Object userIdClaim = jwtAuth.getToken().getClaim("userId");
+                    String userId = userIdClaim != null ? userIdClaim.toString() : jwtAuth.getName();
                     ServerHttpRequest modifiedRequest = exchange.getRequest().mutate()
                             .header("X-USER-ID", userId)
                             .build();
