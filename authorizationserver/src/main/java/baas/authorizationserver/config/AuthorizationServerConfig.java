@@ -68,6 +68,7 @@ public class AuthorizationServerConfig {
     public SecurityFilterChain defaultSecurityChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/.well-known/**").permitAll()
                         .requestMatchers("/assets/**", "/auth/login", "/error", "/api/users").permitAll()
                         .anyRequest().authenticated()
                 )
