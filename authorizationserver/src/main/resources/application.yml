@@ -15,3 +15,7 @@ jwt:
   key-id: rsa-key-hwoauth
   private-key-path: ${PRIVATE_KEY_PATH}
   public-key-path: ${PUBLIC_KEY_PATH}
+
+baas:
+  auth:
+    issuer-uri: ${BAAS_AUTH_JWK_SET_URI:localhost:9000}
