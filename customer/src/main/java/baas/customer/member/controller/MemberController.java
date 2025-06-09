@@ -36,6 +36,4 @@ public class MemberController {
         MemberInfoResDto memberInfoResDto = memberService.getMemberInfoById(customUserDetails.getId());
         return ResponseEntity.ok(memberInfoResDto);
     }
-
-
 }
