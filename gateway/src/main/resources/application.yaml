@@ -84,7 +84,7 @@ server:
 
 logging:
   level:
-    org.springframework.security: DEBUG
-    org.springframework.cloud.gateway: DEBUG
-    reactor.netty: DEBUG
-    org.springframework.security.oauth2: DEBUG
+    org.springframework.security: ${SECURITY_LOG_LEVEL:DEBUG}
+    org.springframework.cloud.gateway: ${GATEWAY_LOG_LEVEL:DEBUG}
+    reactor.netty: ${REACTOR_NETTY_LOG_LEVEL:DEBUG}
+    org.springframework.security.oauth2: ${OAUTH2_LOG_LEVEL:DEBUG}
