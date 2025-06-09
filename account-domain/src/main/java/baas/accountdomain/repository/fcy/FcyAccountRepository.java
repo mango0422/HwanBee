@@ -24,5 +24,5 @@ public interface FcyAccountRepository extends JpaRepository<FcyAccount, Long> {
 
 	Optional<FcyAccount> findByAccountNumberAndCurrencyCode(String accountNumber, CurrencyCode currencyCode);
 
-	List<FcyAccount> findByUserId(Long userId);
+	List<FcyAccount> findAllByUserId(Long userId);
 }
