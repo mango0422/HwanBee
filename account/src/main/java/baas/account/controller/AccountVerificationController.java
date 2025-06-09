@@ -14,6 +14,7 @@ import baas.account.dto.request.VerificationReqDto;
 import baas.account.dto.response.VerificationConfirmResDto;
 import baas.account.dto.response.VerificationResDto;
 import baas.account.service.facade.AccountVerificationFacade;
+import baas.accountdomain.global.utils.UserIdConverter;
 import baas.common.response.SuccessResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -57,13 +58,13 @@ public class AccountVerificationController {
 	@PostMapping
 	public ResponseEntity<SuccessResponse<VerificationResDto>> requestVerification(
 		@Parameter(description = "0원 송금 인증 요청 정보", required = true)
-		@RequestHeader("X-USER-ID") Long userId,
+		@RequestHeader("X-USER-ID") String userId,
 		@Valid @RequestBody VerificationReqDto request) {
 
 		log.info("0원 인증 요청: accountNumber={}, currencyCode={}",
 			request.accountNumber(), request.currencyCode());
-
-		VerificationResDto verificationResDto = accountVerificationFacade.requestVerification(userId, request);
+		Long convertedUserId = UserIdConverter.convert(userId);
+		VerificationResDto verificationResDto = accountVerificationFacade.requestVerification(convertedUserId, request);
 		SuccessResponse<VerificationResDto> response = SuccessResponse.onSuccess(HttpStatus.OK.value(), verificationResDto);
 		return ResponseEntity.ok(response);
 	}
@@ -96,12 +97,12 @@ public class AccountVerificationController {
 	@PostMapping("/confirm")
 	public ResponseEntity<SuccessResponse<VerificationConfirmResDto>> confirmVerification(
 		@Parameter(description = "인증코드 확인 요청 정보", required = true)
-		@RequestHeader("X-USER-ID") Long userId,
+		@RequestHeader("X-USER-ID") String userId,
 		@Valid @RequestBody VerificationConfirmReqDto request) {
 
 		log.info("인증코드 확인 요청: transactionId={}", request.transactionId());
-
-		VerificationConfirmResDto verificationConfirmResDto = accountVerificationFacade.confirmVerification(userId, request);
+		Long convertedUserId = UserIdConverter.convert(userId);
+		VerificationConfirmResDto verificationConfirmResDto = accountVerificationFacade.confirmVerification(convertedUserId, request);
 		SuccessResponse<VerificationConfirmResDto> response = SuccessResponse.onSuccess(HttpStatus.OK.value(), verificationConfirmResDto);
 		return ResponseEntity.ok(response);
 	}
