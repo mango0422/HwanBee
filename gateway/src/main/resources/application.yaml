@@ -46,11 +46,12 @@ spring:
           predicates:
             - Path=/oauth2/**
             - Path=/auth/login
+            - Path=/.well-known/jwks.json
   security:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: ${AUTHORIZATION_SERVICE_URL}/.well-known/jwks.json
+          jwk-set-uri: https://${AUTHORIZATION_SERVICE}/.well-known/jwks.json
 
   #  data:
   #    redis:
