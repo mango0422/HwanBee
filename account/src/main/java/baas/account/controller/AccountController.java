@@ -11,6 +11,7 @@ import baas.account.dto.response.AccountCreationResDto;
 import baas.account.dto.response.AccountDetailResDto;
 import baas.account.service.facade.AccountCreationFacade;
 import baas.account.service.facade.AccountQueryFacade;
+import baas.accountdomain.global.utils.UserIdConverter;
 import baas.common.response.SuccessResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -35,10 +36,10 @@ public class AccountController {
 		@ApiResponse(responseCode = "500", description = "서버 오류")
 	})
 	public ResponseEntity<SuccessResponse<AccountCreationResDto>> createAccount(
-		@RequestHeader("X-USER-ID") Long userId,
+		@RequestHeader("X-USER-ID") String userId,
 		@RequestBody AccountCreationReqDto request) {
-
-		AccountCreationResDto accountResDto = accountCreationFacade.createAccount(userId, request);
+		Long convertedUserId = UserIdConverter.convert(userId);
+		AccountCreationResDto accountResDto = accountCreationFacade.createAccount(convertedUserId, request);
 		SuccessResponse<AccountCreationResDto> response = SuccessResponse.onSuccess(HttpStatus.CREATED.value(), accountResDto);
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -53,10 +54,11 @@ public class AccountController {
 		@ApiResponse(responseCode = "500", description = "서버 오류")
 	})
 	public ResponseEntity<SuccessResponse<AccountDetailResDto>> getAccount(
-		@RequestHeader("X-USER-ID") Long userId,
+		@RequestHeader("X-USER-ID") String userId,
 		@RequestBody AccountDetailReqDto request) {
+		Long convertedUserId = UserIdConverter.convert(userId);
 
-		AccountDetailResDto accountResDto = accountQueryFacade.getAccount(userId, request);
+		AccountDetailResDto accountResDto = accountQueryFacade.getAccount(convertedUserId, request);
 		SuccessResponse<AccountDetailResDto> response = SuccessResponse.onSuccess(HttpStatus.OK.value(), accountResDto);
 
 		return ResponseEntity.ok(response);
@@ -70,10 +72,10 @@ public class AccountController {
 		@ApiResponse(responseCode = "500", description = "서버 오류")
 	})
 	public ResponseEntity<SuccessResponse<Void>> authenticateAccount(
-		@RequestHeader("X-USER-ID") Long userId,
+		@RequestHeader("X-USER-ID") String userId,
 		@RequestBody AccountAuthReqDto request) {
-
-		accountQueryFacade.authenticateAccount(userId, request);
+		Long convertedUserId = UserIdConverter.convert(userId);
+		accountQueryFacade.authenticateAccount(convertedUserId, request);
 		SuccessResponse<Void> response = SuccessResponse.onSuccess(HttpStatus.OK.value());
 
 		return ResponseEntity.ok(response);
