@@ -97,6 +97,6 @@ public class KrwAccountService {
 	 */
 	@Transactional(readOnly = true, transactionManager = "krwTransactionManager")
 	public List<KrwAccount> getByUserId(Long userId) {
-		return krwAccountRepository.findByUserId(userId);
+		return krwAccountRepository.findAllByUserId(userId);
 	}
 }

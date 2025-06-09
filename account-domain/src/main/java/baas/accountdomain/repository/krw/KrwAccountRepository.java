@@ -18,5 +18,5 @@ public interface KrwAccountRepository extends JpaRepository<KrwAccount, Long> {
 
 	List<String> findAccountNumbersByUserId(Long userId);
 
-	List<KrwAccount> findByUserId(Long userId);
+	List<KrwAccount> findAllByUserId(Long userId);
 }

@@ -103,11 +103,7 @@ public class FcyAccountService {
 	 * @return 외화 계좌 목록
 	 */
 	public List<FcyAccount> getByUserId(Long userId) {
-		List<FcyAccount> fcyAccounts = fcyAccountRepository.findByUserId(userId);
-		if (fcyAccounts.isEmpty()) {
-			log.warn("사용자 ID {}에 해당하는 외화 계좌가 없습니다.", userId);
-			throw new AccountNotFoundException();
-		}
+		List<FcyAccount> fcyAccounts = fcyAccountRepository.findAllByUserId(userId);
 		return fcyAccounts;
 	}
 }

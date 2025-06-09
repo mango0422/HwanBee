@@ -3,7 +3,9 @@ package baas.account.service.facade;
 import static baas.accountdomain.entity.common.CurrencyCode.*;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -63,13 +65,15 @@ public class AccountQueryFacade {
 	 */
 	public List<AccountDetailResDto> getAccountList(Long userId) {
 		// 1. 사용자 ID로 KRW 계좌 목록 조회
-		List<KrwAccount> krwAccounts = krwAccountService.getByUserId(userId);
+		List<KrwAccount> krwAccounts = Optional.ofNullable(krwAccountService.getByUserId(userId))
+			.orElse(Collections.emptyList());
 		List<AccountDetailResDto> krwAccountDetails = krwAccounts.stream()
 			.map(account -> getKrwAccountDetail(account.getAccountNumber()))
 			.toList();
 
 		// 2. 사용자 ID로 FCY 계좌 목록 조회
-		List<FcyAccount> fcyAccounts = fcyAccountService.getByUserId(userId);
+		List<FcyAccount> fcyAccounts = Optional.ofNullable(fcyAccountService.getByUserId(userId))
+			.orElse(Collections.emptyList());
 		List<AccountDetailResDto> fcyAccountDetails = fcyAccounts.stream()
 			.map(account -> getFcyAccountDetail(account.getAccountNumber()))
 			.toList();
@@ -79,6 +83,7 @@ public class AccountQueryFacade {
 		allAccounts.addAll(fcyAccountDetails);
 		return allAccounts;
 	}
+
 
 
 
