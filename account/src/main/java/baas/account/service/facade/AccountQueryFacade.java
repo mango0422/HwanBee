@@ -2,6 +2,9 @@ package baas.account.service.facade;
 
 import static baas.accountdomain.entity.common.CurrencyCode.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 
 import baas.account.dto.request.AccountAuthReqDto;
@@ -52,6 +55,33 @@ public class AccountQueryFacade {
 			default -> throw new CurrencyNotSupportedException();
 		};
 	}
+
+	/**
+	 * 계좌 목록 조회
+	 * @param userId 사용자 ID
+	 *
+	 */
+	public List<AccountDetailResDto> getAccountList(Long userId) {
+		// 1. 사용자 ID로 KRW 계좌 목록 조회
+		List<KrwAccount> krwAccounts = krwAccountService.getByUserId(userId);
+		List<AccountDetailResDto> krwAccountDetails = krwAccounts.stream()
+			.map(account -> getKrwAccountDetail(account.getAccountNumber()))
+			.toList();
+
+		// 2. 사용자 ID로 FCY 계좌 목록 조회
+		List<FcyAccount> fcyAccounts = fcyAccountService.getByUserId(userId);
+		List<AccountDetailResDto> fcyAccountDetails = fcyAccounts.stream()
+			.map(account -> getFcyAccountDetail(account.getAccountNumber()))
+			.toList();
+
+		// 3. 두 목록 합치기
+		List<AccountDetailResDto> allAccounts = new ArrayList<>(krwAccountDetails);
+		allAccounts.addAll(fcyAccountDetails);
+		return allAccounts;
+	}
+
+
+
 
 	/**
 	 * KRW 계좌 상세 정보 조회
