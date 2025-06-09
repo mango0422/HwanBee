@@ -46,7 +46,7 @@ spring:
           predicates:
             - Path=/oauth2/**
             - Path=/auth/login
-            - Path=/.well-known/jwks.json
+#            - Path=/.well-known/jwks.json
   security:
     oauth2:
       resourceserver:
@@ -87,3 +87,4 @@ logging:
     org.springframework.security: DEBUG
     org.springframework.cloud.gateway: DEBUG
     reactor.netty: DEBUG
+    org.springframework.security.oauth2: DEBUG
