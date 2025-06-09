@@ -38,3 +38,8 @@ jwt:
     expiration: ${JWT_REFRESH_EXPIRATION}
     cookie: ${JWT_REFRESH_COOKIE}
     cookie.domain: ${JWT_REFRESH_COOKIE_DOMAIN}
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
