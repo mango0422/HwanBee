@@ -51,7 +51,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: https://${AUTHORIZATION_SERVICE}/.well-known/jwks.json
+          jwk-set-uri: http://${AUTHORIZATION_SERVICE}/.well-known/jwks.json
 
   #  data:
   #    redis:
