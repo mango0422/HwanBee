@@ -19,6 +19,16 @@ public class GatewaySecurityConfig {
     private final RestAuthenticationEntryPoint authEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
 
+    @Bean
+    @Order(0)   // swagger 체인보다도 먼저
+    public SecurityWebFilterChain jwksPublicChain(ServerHttpSecurity http) {
+        return http
+                .securityMatcher(pathMatchers("/.well-known/**"))
+                .csrf(ServerHttpSecurity.CsrfSpec::disable)
+                .authorizeExchange(ex -> ex.anyExchange().permitAll())
+                .build();
+    }
+
     public GatewaySecurityConfig(RestAuthenticationEntryPoint authEntryPoint,
                                  RestAccessDeniedHandler accessDeniedHandler) {
         this.authEntryPoint = authEntryPoint;
@@ -26,7 +36,7 @@ public class GatewaySecurityConfig {
     }
 
     @Bean
-    @Order(0)
+    @Order(1)
     public SecurityWebFilterChain swaggerBypassChain(ServerHttpSecurity http) {
         http
                 .securityMatcher(pathMatchers("/swagger-ui/**", "/v3/api-docs/**"))
@@ -36,7 +46,7 @@ public class GatewaySecurityConfig {
     }
 
     @Bean
-    @Order(1)
+    @Order(2)
     public SecurityWebFilterChain apiSecurityChain(ServerHttpSecurity http) {
         return http
                 .securityMatcher(pathMatchers("/api/**"))
