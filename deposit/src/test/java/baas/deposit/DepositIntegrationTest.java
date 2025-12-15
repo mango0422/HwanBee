@@ -30,8 +30,6 @@ import baas.grpc.account.deposit.DepositServiceGrpc;
 @ExtendWith(MockitoExtension.class)
 public class DepositIntegrationTest {
 
-
-
 	@Mock
 	private DepositService depositService;
 
@@ -43,12 +41,11 @@ public class DepositIntegrationTest {
 		@Override
 		protected void configure(ServerBuilder sb) {
 			GrpcService grpcService = GrpcService.builder()
-				.addService(new DepositServiceImpl(depositService, validator))
-				.build();
+					.addService(new DepositServiceImpl(depositService, validator, null))
+					.build();
 			sb.serviceUnder("/", grpcService);
 		}
 	};
-
 
 	@Test
 	@DisplayName("Armeria 서버를 통한 gRPC 요청 및 응답이 정상적으로 작동한다")
@@ -57,18 +54,18 @@ public class DepositIntegrationTest {
 		try {
 			// given
 			String serverUri = "gproto+http://localhost:" + server.httpPort() + "/";
-			DepositServiceGrpc.DepositServiceBlockingStub client =
-				Clients.newClient(serverUri, DepositServiceGrpc.DepositServiceBlockingStub.class);
+			DepositServiceGrpc.DepositServiceBlockingStub client = Clients.newClient(serverUri,
+					DepositServiceGrpc.DepositServiceBlockingStub.class);
 
 			DepositRequest request = DepositRequest.newBuilder()
-				.setTransactionId("TX-20230517-123456")
-				.setAccountNumber("1234567890")
-				.setAmount(10000)
-				.setCurrency("KRW")
-				.setRequestDatetime(Instant.now().toString())
-				.setPurpose("테스트 입금")
-				.setRequesterSystem("test-client")
-				.build();
+					.setTransactionId("TX-20230517-123456")
+					.setAccountNumber("1234567890")
+					.setAmount(10000)
+					.setCurrency("KRW")
+					.setRequestDatetime(Instant.now().toString())
+					.setPurpose("테스트 입금")
+					.setRequesterSystem("test-client")
+					.build();
 
 			// when
 			DepositResponse response = client.deposit(request);
